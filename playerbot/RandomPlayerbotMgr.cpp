@@ -3153,14 +3153,7 @@ void RandomPlayerbotMgr::RandomTeleport(Player* bot)
 
     auto pmo = sPerformanceMonitor.start(PERF_MON_RNDBOT, "RandomTeleport");
 
-    std::list<Unit*> targets;
-    float range = sPlayerbotAIConfig.randomBotTeleportDistance;
-    MaNGOS::AnyUnitInObjectRangeCheck u_check(bot, range);
-    MaNGOS::UnitListSearcher<MaNGOS::AnyUnitInObjectRangeCheck> searcher(targets, u_check);
-    Cell::VisitAllObjects(bot, searcher, range);
-
-    if (targets.empty())
-        RandomTeleportForLevel(bot, true);
+    RandomTeleportForLevel(bot, true);
 
     pmo.reset();
 

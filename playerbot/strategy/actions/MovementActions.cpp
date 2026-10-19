@@ -537,6 +537,10 @@ bool MovementAction::MoveOnTransport(PlayerbotAI* ai, GenericTransport* transpor
 
     if (doTeleport)
     {
+        // Finalize the land spline before the core switches to transport coordinates.
+        // Only when boarding: this is also reached every few ticks while already aboard.
+        if (!bot->GetTransport())
+            ai->StopMoving();
         bot->GetMap()->PlayerRelocation(bot, transPos.getX(), transPos.getY(), transPos.getZ(), bot->GetOrientation());
         transport->AddPassenger(bot, true);
         bot->SendHeartBeat();

@@ -258,7 +258,7 @@ uint8 RandomPlayerbotFactory::GetRandomRace(uint8 cls, Team team)
     return availableRaces[cls].front();
 }
 
-void RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8& skin, uint8& face, uint8& hairStyle, uint8& hairColor, uint8& facialHair)
+bool RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8& skin, uint8& face, uint8& hairStyle, uint8& hairColor, uint8& facialHair)
 {
     std::vector<uint8> skinColors, facialHairTypes;
     std::vector<std::pair<uint8, uint8>> faces, hairs;
@@ -304,8 +304,10 @@ void RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8
     }
 
     // Keep the caller's defaults if the race/gender has no sections to pick from.
-    if (skinColors.empty() || faces.empty() || hairs.empty())
-        return;
+    // skinColors is not required: skin comes from the face entry below, so a
+    // race/gender with FACE and HAIR rows but no SKIN row is still usable.
+    if (faces.empty() || hairs.empty())
+        return false;
 
     std::pair<uint8, uint8> faceEntry = faces[urand(0, faces.size() - 1)];
     std::pair<uint8, uint8> hairEntry = hairs[urand(0, hairs.size() - 1)];
@@ -324,6 +326,7 @@ void RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8
     (void)facialHairTypes;
     facialHair = 0;
 #endif
+    return true;
 }
 
 bool RandomPlayerbotFactory::CreateRandomBot(uint8 cls, uint8 inputRace)
@@ -374,7 +377,16 @@ bool RandomPlayerbotFactory::CreateRandomBot(uint8 cls, uint8 inputRace)
         return false;
 
     uint8 skin = 0, face = 0, hairStyle = 0, hairColor = 0, facialHair = 0;
-    RandomizeAppearance(race, gender, skin, face, hairStyle, hairColor, facialHair);
+    if (!RandomizeAppearance(race, gender, skin, face, hairStyle, hairColor, facialHair))
+    {
+        // Put the name back. It was drawn above and would otherwise be lost for
+        // the lifetime of the process, draining the pool towards exhaustion on a
+        // tuple that can never be created. nameMutex is still held here.
+        it->second.push_back(name);
+        sLog.outError("Unable to create random bot for account %d - no appearance data for race %u gender %u",
+            accountId, race, gender);
+        return false;
+    }
 
     WorldSession* session = new WorldSession(accountId, NULL, SEC_PLAYER,
 

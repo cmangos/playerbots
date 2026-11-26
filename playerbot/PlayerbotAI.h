@@ -748,6 +748,10 @@ public:
     bool CanEnterArea(const AreaTrigger* area);
     void Unmount();
 
+    // Hands a packet to the bot's session as a client would send it. The world
+    // thread handles a PROCESS_THREADUNSAFE opcode at its next session update,
+    // when no map is updating; the bot AI itself runs in the thread of its map.
+    // A PROCESS_MAP_THREAD opcode is never handled: a bot session has no socket.
     void QueuePacket(WorldPacket& pkt);
 
     float GetLevelFloat() const;

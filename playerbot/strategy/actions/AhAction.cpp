@@ -62,6 +62,7 @@ bool AhAction::ExecuteCommand(Player* requester, std::string text, Unit* auction
         //resulting undercut value for reporting
         uint32 resultingUndercut = 0;
         uint32 postedItems = 0;
+        uint32 queuedDeposits = 0;
 
         for (auto item : items)
         {
@@ -81,7 +82,7 @@ bool AhAction::ExecuteCommand(Player* requester, std::string text, Unit* auction
             RESET_AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ah);
             uint32 freeMoney = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ah);
 
-            if (deposit > freeMoney)
+            if (deposit + queuedDeposits > freeMoney)
                 return false;
 
             const ItemPrototype* proto = item->GetProto();
@@ -102,6 +103,7 @@ bool AhAction::ExecuteCommand(Player* requester, std::string text, Unit* auction
             {
                     postedItem |= true;
                     postedItems++;
+                    queuedDeposits += deposit;
             }
 
             if (!urand(0, 5 + (items.size()- postedItems)/10))
@@ -135,7 +137,11 @@ bool AhAction::PostItem(Player* requester, Item* item, uint32 price, Unit* aucti
 
     uint32 cnt = item->GetCount();
 
-    WorldPacket packet;
+    // Items and a zero bid the auction house refuses are not sent
+    if (!item->CanBeTraded() || (proto->Flags & ITEM_FLAG_CONJURED) || item->GetUInt32Value(ITEM_FIELD_DURATION) || !(uint64(price) * 95 / 100))
+        return false;
+
+    WorldPacket packet(CMSG_AUCTION_SELL_ITEM);
     packet << auctioneer->GetObjectGuid();
 #ifdef MANGOSBOT_TWO
     packet << (uint32)1;
@@ -148,10 +154,8 @@ bool AhAction::PostItem(Player* requester, Item* item, uint32 price, Unit* aucti
     packet << price; //buyout price?
     packet << time;
 
-    bot->GetSession()->HandleAuctionSellItem(packet);
-
-    if (bot->GetItemByGuid(itemGuid))
-        return false;
+    // The item and the deposit leave the bot when the world thread handles the packet
+    ai->QueuePacket(packet);
 
     sPlayerbotAIConfig.logEvent(ai, "AhAction", proto->Name1, std::to_string(proto->ItemId));
 
@@ -283,6 +287,7 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
         std::sort(auctionPowers.begin(), auctionPowers.end(), [](std::pair<AuctionEntry*, uint32> i, std::pair<AuctionEntry*, uint32> j) {return i > j; });
 
         bool bidItems = false;
+        uint32 queuedBids = 0;
 
         for (auto auctionPower : auctionPowers)
         {
@@ -318,14 +323,14 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
             }
 
             //first check if has money for buyout price (if checking against buyout price)
-            if (price == currentBuyoutPrice && (freeMoney.find(usage) == freeMoney.end() || price > AI_VALUE2(uint32, "free money for", freeMoney[usage])))
+            if (price == currentBuyoutPrice && (freeMoney.find(usage) == freeMoney.end() || price + queuedBids > AI_VALUE2(uint32, "free money for", freeMoney[usage])))
             {
                 //check for free money for bid price next if has no money for buyout
                 price = currentBidPrice;
             }
 
             //check if have money for bid price (if checking against bid price)
-            if (price != currentBuyoutPrice && (freeMoney.find(usage) == freeMoney.end() || price > AI_VALUE2(uint32, "free money for", freeMoney[usage])))
+            if (price != currentBuyoutPrice && (freeMoney.find(usage) == freeMoney.end() || price + queuedBids > AI_VALUE2(uint32, "free money for", freeMoney[usage])))
             {
                 if (!urand(0, 5))
                     break;
@@ -346,7 +351,10 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
             bidItems = BidItem(requester, auction, price, auctioneer, price == currentBuyoutPrice, reason);
 
             if (bidItems)
+            {
                 totalcount++;
+                queuedBids += price;
+            }
 
             if (!urand(0, 5) || totalcount > 10)
                 break;
@@ -422,12 +430,24 @@ bool AhBidAction::BidItem(Player* requester, AuctionEntry* auction, uint32 price
     if (!auction)
         return false;
 
-    WorldPacket packet;
+    // Bids the auction house refuses for their price or the bot's money are not sent
+    if (price <= auction->bid || price < auction->startbid || price > bot->GetMoney())
+        return false;
+
+    if ((price < auction->buyout || !auction->buyout) && price < auction->bid + auction->GetAuctionOutBid())
+        return false;
+
+#ifdef MANGOSBOT_TWO
+    // Sold, waiting for the payment of the seller
+    if (auction->moneyDeliveryTime)
+        return false;
+#endif
+
+    WorldPacket packet(CMSG_AUCTION_PLACE_BID);
     packet << auctioneer->GetObjectGuid();
     packet << auction->Id;
     packet << price;
 
-    uint32 oldMoney = bot->GetMoney();
     ItemQualifier itemQualifier(auction);
     uint32 count = auction->itemCount;
 
@@ -439,26 +459,23 @@ bool AhBidAction::BidItem(Player* requester, AuctionEntry* auction, uint32 price
     if (!proto)
         return false;
 
-    bot->GetSession()->HandleAuctionPlaceBid(packet);
+    // The money leaves the bot when the world thread handles the packet
+    ai->QueuePacket(packet);
 
-    if (bot->GetMoney() < oldMoney)
+    sPlayerbotAIConfig.logEvent(ai, "AhBidAction", proto->Name1, std::to_string(proto->ItemId));
+    std::ostringstream out;
+    if (isBuyout)
     {
-        sPlayerbotAIConfig.logEvent(ai, "AhBidAction", proto->Name1, std::to_string(proto->ItemId));
-        std::ostringstream out;
-        if (isBuyout)
-        {
-            out << "Buying out " << ChatHelper::formatItem(itemQualifier, count) << " for " << ChatHelper::formatMoney(price) << " on the AH";
-        }
-        else
-        {
-            out << "Bidding " << ChatHelper::formatMoney(price) << " on " << ChatHelper::formatItem(itemQualifier, count) << " on the AH";
-        }
-        if (!reason.empty())
-            out << " " << reason;
-        ai->TellPlayerNoFacing(requester, out.str(), PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, false);
-        return true;
+        out << "Buying out " << ChatHelper::formatItem(itemQualifier, count) << " for " << ChatHelper::formatMoney(price) << " on the AH";
     }
-    return false;
+    else
+    {
+        out << "Bidding " << ChatHelper::formatMoney(price) << " on " << ChatHelper::formatItem(itemQualifier, count) << " on the AH";
+    }
+    if (!reason.empty())
+        out << " " << reason;
+    ai->TellPlayerNoFacing(requester, out.str(), PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, false);
+    return true;
 }
 
 static std::string TrimAuctionText(const std::string& text)
@@ -799,20 +816,16 @@ bool AuctionCommandAction::RemoveAuctions(Player* requester, const std::string& 
         ItemQualifier itemQualifier(auction);
         uint32 count = auction->itemCount;
 
-        WorldPacket packet;
+        WorldPacket packet(CMSG_AUCTION_REMOVE_ITEM);
         packet << auctioneer->GetObjectGuid();
         packet << id;
 
-        bot->GetSession()->HandleAuctionRemoveItem(packet);
+        // The auction ends when the world thread handles the packet
+        ai->QueuePacket(packet);
+        removed = true;
 
         std::ostringstream out;
-        if (!auctionHouse->GetAuction(id))
-        {
-            removed = true;
-            out << "Cancelled auction #" << id << " " << ChatHelper::formatItem(itemQualifier, count) << ", the item is coming back by mail";
-        }
-        else
-            out << "I could not cancel auction #" << id << " " << ChatHelper::formatItem(itemQualifier, count);
+        out << "Cancelling auction #" << id << " " << ChatHelper::formatItem(itemQualifier, count) << ", the item is coming back by mail";
         ai->TellPlayerNoFacing(requester, out.str(), PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, true, false);
     }
 

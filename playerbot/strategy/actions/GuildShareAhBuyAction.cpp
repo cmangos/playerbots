@@ -253,7 +253,7 @@ bool GuildShareAhBuyAction::Execute(Event& event)
         if (auctionCount > it->second)
             continue;
 
-        if (auction->buyout > availableBudget)
+        if (auction->buyout > availableBudget || auction->buyout > bot->GetMoney())
             continue;
 
         ItemPosCountVec dest;
@@ -289,11 +289,17 @@ bool GuildShareAhBuyAction::Execute(Event& event)
     {
         AuctionEntry* auction = bestCandidate.auction;
 
-        auction->UpdateBid(auction->buyout, bot);
+        WorldPacket packet(CMSG_AUCTION_PLACE_BID);
+        packet << auctioneer->GetObjectGuid();
+        packet << auction->Id;
+        packet << auction->buyout;
+
+        // The auction is bought out when the world thread handles the packet
+        ai->QueuePacket(packet);
 
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(bestCandidate.itemId);
         std::ostringstream out;
-        out << "Bought " << bestCandidate.count << "x ";
+        out << "Buying " << bestCandidate.count << "x ";
         if (proto)
             out << proto->Name1;
         else

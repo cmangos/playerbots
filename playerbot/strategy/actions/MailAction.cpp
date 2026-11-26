@@ -7,8 +7,6 @@
 
 using namespace ai;
 
-std::map<std::string, MailProcessor*> MailAction::processors;
-
 class TellMailProcessor : public MailProcessor
 {
 public:
@@ -65,8 +63,6 @@ public:
 
         return true;
     }
-
-    static TellMailProcessor instance;
 
 private:
     std::list<std::string> tells;
@@ -188,8 +184,6 @@ public:
         return true;
     }
 
-    static TakeMailProcessor instance;
-
 private:
     bool CheckBagSpace(Player* bot)
     {
@@ -230,8 +224,6 @@ public:
         ai->TellPlayer(requester, out.str(), PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, false);
         return true;
     }
-
-    static DeleteMailProcessor instance;
 };
 
 class ReadMailProcessor : public MailProcessor
@@ -253,14 +245,7 @@ public:
 #endif
         return true;
     }
-
-    static ReadMailProcessor instance;
 };
-
-TellMailProcessor TellMailProcessor::instance;
-TakeMailProcessor TakeMailProcessor::instance;
-DeleteMailProcessor DeleteMailProcessor::instance;
-ReadMailProcessor ReadMailProcessor::instance;
 
 bool MailAction::Execute(Event& event)
 {
@@ -274,13 +259,18 @@ bool MailAction::Execute(Event& event)
         return false;
     }
 
-    if (processors.empty())
+    // The processors keep state while they run: bots on different maps run this at the same time
+    TellMailProcessor tellProcessor;
+    TakeMailProcessor takeProcessor;
+    DeleteMailProcessor deleteProcessor;
+    ReadMailProcessor readProcessor;
+    std::map<std::string, MailProcessor*> processors =
     {
-        processors["?"] = &TellMailProcessor::instance;
-        processors["take"] = &TakeMailProcessor::instance;
-        processors["delete"] = &DeleteMailProcessor::instance;
-        processors["read"] = &ReadMailProcessor::instance;
-    }
+        { "?", &tellProcessor },
+        { "take", &takeProcessor },
+        { "delete", &deleteProcessor },
+        { "read", &readProcessor }
+    };
 
     std::string text = event.getParam();
     if (text.empty())

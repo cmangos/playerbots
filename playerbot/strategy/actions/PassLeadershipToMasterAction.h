@@ -15,19 +15,31 @@ namespace ai
             Player* passLeaderTo = PassLeaderTo(event);
             if (passLeaderTo && passLeaderTo != bot && bot->GetGroup() && bot->GetGroup()->IsMember(passLeaderTo->GetObjectGuid()))
             {
-                WorldPacket p(SMSG_GROUP_SET_LEADER, 8);
-                p << passLeaderTo->GetObjectGuid();
-                bot->GetSession()->HandleGroupSetLeaderOpcode(p);
-                
-                if (!message.empty())
-                    ai->TellPlayerNoFacing(passLeaderTo, message);
-
-                if (sRandomPlayerbotMgr.IsRandomBot(bot))
+                // The group and the leader flags of its members, who can be on other
+                // maps, are written in the world thread
+                ObjectGuid leaderGuid = passLeaderTo->GetObjectGuid();
+                std::string text = message;
+                ai->RunInWorldThread([leaderGuid, text](Player* bot)
                 {
-                    ai->ResetStrategies();
-                    ai->Reset();
-                }
-                
+                    Player* leader = sObjectMgr.GetPlayer(leaderGuid);
+                    if (!leader || !bot->IsInWorld() || !bot->GetGroup() || !bot->GetGroup()->IsMember(leaderGuid))
+                        return;
+
+                    WorldPacket p(SMSG_GROUP_SET_LEADER, 8);
+                    p << leaderGuid;
+                    bot->GetSession()->HandleGroupSetLeaderOpcode(p);
+
+                    PlayerbotAI* ai = bot->GetPlayerbotAI();
+                    if (!text.empty())
+                        ai->TellPlayerNoFacing(leader, text);
+
+                    if (sRandomPlayerbotMgr.IsRandomBot(bot))
+                    {
+                        ai->ResetStrategies();
+                        ai->Reset();
+                    }
+                });
+
                 return true;
             }
 

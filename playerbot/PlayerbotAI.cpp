@@ -1321,6 +1321,69 @@ void PlayerbotAI::RunOnOwningThread(Player* target, std::function<void(Player*)>
     });
 }
 
+namespace
+{
+    thread_local bool worldThread = false;
+}
+
+void PlayerbotAI::SetWorldThread()
+{
+    worldThread = true;
+}
+
+bool PlayerbotAI::IsWorldThread()
+{
+    return worldThread;
+}
+
+void PlayerbotAI::RunInWorldThread(std::function<void(Player*)> function)
+{
+    if (!function)
+        return;
+
+    if (IsWorldThread())
+    {
+        function(bot);
+        return;
+    }
+
+    ObjectGuid botGuid = bot->GetObjectGuid();
+    sWorld.GetMessager().AddMessage([botGuid, function](World* /*world*/)
+    {
+        Player* bot = sObjectMgr.GetPlayer(botGuid, false);
+        if (bot && bot->GetPlayerbotAI())
+            function(bot);
+    });
+}
+
+bool PlayerbotAI::RunActionInWorldThread(const std::string& name, Event& event)
+{
+    if (IsWorldThread())
+        return false;
+
+    ObjectGuid ownerGuid = event.getOwner() ? event.getOwner()->GetObjectGuid() : ObjectGuid();
+    std::string source = event.getSource();
+    std::string param = event.getParam();
+    WorldPacket packet(event.getPacket());
+    RunInWorldThread([name, ownerGuid, source, param, packet](Player* bot)
+    {
+        if (!bot->IsInWorld())
+            return;
+
+        Player* owner = nullptr;
+        if (ownerGuid)
+        {
+            owner = sObjectMgr.GetPlayer(ownerGuid);
+            if (!owner)
+                return;
+        }
+
+        WorldPacket eventPacket(packet);
+        bot->GetPlayerbotAI()->DoSpecificAction(name, Event(source, param, eventPacket, owner), true);
+    });
+    return true;
+}
+
 bool PlayerbotAI::SendSummonRequest(Player* summoner, Player* target)
 {
     if (!summoner)

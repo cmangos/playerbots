@@ -8,6 +8,10 @@ using namespace ai;
 
 bool GuildAcceptAction::Execute(Event& event)
 {
+    // The guild and its members, who can be on other maps, are written in the world thread
+    if (ai->RunActionInWorldThread(getName(), event))
+        return true;
+
     Player* requester = event.getOwner() ? event.getOwner() : GetMaster();
     WorldPacket p(event.getPacket());
     p.rpos(0);

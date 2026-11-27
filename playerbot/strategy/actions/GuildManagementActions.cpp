@@ -52,6 +52,10 @@ Player* GuidManageAction::GetPlayer(Event event)
 
 bool GuidManageAction::Execute(Event& event)
 {
+    // The guild and its members, who can be on other maps, are written in the world thread
+    if (ai->RunActionInWorldThread(getName(), event))
+        return true;
+
     Player* player = GetPlayer(event);
 
     if (!player || !PlayerIsValid(player) || player == bot)
@@ -239,6 +243,10 @@ bool GuildManageNearbyAction::isUseful()
 
 bool GuildLeaveAction::Execute(Event& event)
 {
+    // The guild and its members, who can be on other maps, are written in the world thread
+    if (ai->RunActionInWorldThread(getName(), event))
+        return true;
+
     Player* requester = event.getOwner() ? event.getOwner() : GetMaster();
     Player* owner = event.getOwner();
     if (owner && !ai->GetSecurity()->CheckLevelFor(PlayerbotSecurityLevel::PLAYERBOT_SECURITY_GUILD, false, owner, true))

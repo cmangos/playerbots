@@ -97,6 +97,11 @@ bool GuildAcceptQuestOrderAction::Execute(Event& event)
             return false;
     }
 
+    // Accepting a party quest writes the other members of the group, who can be on
+    // other maps: the world thread handles the packet, the quest is in the log at
+    // the next update
+    bool queueAccept = quest->HasQuestFlag(QUEST_FLAGS_PARTY_ACCEPT) && bot->GetGroup();
+
     // Search nearby NPCs for one that offers this quest.
     std::list<ObjectGuid> npcs = AI_VALUE(std::list<ObjectGuid>, "nearest npcs");
     for (auto& guid : npcs)
@@ -116,6 +121,13 @@ bool GuildAcceptQuestOrderAction::Execute(Event& event)
         uint32 unk1 = 0;
         p << unit->GetObjectGuid() << order.questId << unk1;
         p.rpos(0);
+
+        if (queueAccept)
+        {
+            ai->QueuePacket(p);
+            return true;
+        }
+
         bot->GetSession()->HandleQuestgiverAcceptQuestOpcode(p);
 
         if (bot->GetQuestStatus(order.questId) != QUEST_STATUS_NONE &&
@@ -145,6 +157,13 @@ bool GuildAcceptQuestOrderAction::Execute(Event& event)
         uint32 unk1 = 0;
         p << go->GetObjectGuid() << order.questId << unk1;
         p.rpos(0);
+
+        if (queueAccept)
+        {
+            ai->QueuePacket(p);
+            return true;
+        }
+
         bot->GetSession()->HandleQuestgiverAcceptQuestOpcode(p);
 
         if (bot->GetQuestStatus(order.questId) != QUEST_STATUS_NONE &&

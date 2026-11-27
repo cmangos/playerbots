@@ -15,6 +15,10 @@ using namespace ai;
 bool ArenaTeamAcceptAction::Execute(Event& event)
 {
 #ifndef MANGOSBOT_ZERO
+    // The arena team is shared with the arena maps of its matches: it is joined in the world thread
+    if (ai->RunActionInWorldThread(getName(), event))
+        return true;
+
     WorldPacket p(event.getPacket());
     p.rpos(0);
     Player* inviter = nullptr;

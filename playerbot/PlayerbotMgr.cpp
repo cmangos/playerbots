@@ -128,6 +128,8 @@ void PlayerbotHolder::UpdateAIInternal(uint32 elapsed, bool minimal)
 
 void PlayerbotHolder::UpdateSessions(uint32 elapsed)
 {
+    PlayerbotAI::SetWorldThread();
+
     ForEachPlayerbot([&](Player* bot)
     {
         if (bot->GetPlayerbotAI() && bot->IsBeingTeleported())

@@ -160,11 +160,21 @@ bool MarkRtiAction::Execute(Event& event)
     }
 
     int index = RtiTargetValue::GetRtiIndex(rti);
+
+    // The group sends the icon to its members, who can be on other maps: the world thread sets it
+    ObjectGuid targetGuid = target->GetObjectGuid();
+    ai->RunInWorldThread([index, targetGuid](Player* bot)
+    {
+        Group* group = bot->GetGroup();
+        if (!group)
+            return;
+
 #ifndef MANGOSBOT_TWO
-    group->SetTargetIcon(index, target->GetObjectGuid());
+        group->SetTargetIcon(index, targetGuid);
 #else
-    group->SetTargetIcon(index, bot->GetObjectGuid(), target->GetObjectGuid());
+        group->SetTargetIcon(index, bot->GetObjectGuid(), targetGuid);
 #endif
+    });
     return true;
 }
 

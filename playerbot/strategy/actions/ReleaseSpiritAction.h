@@ -141,14 +141,9 @@ namespace ai
             }
 
             
-            if (!ai->HasRealPlayerMaster())
-            {
-                if (Group* group = bot->GetGroup())
-                {
-                    sLog.outDetail("Repop: Removing bot #%d %s:%d <%s> from group", bot->GetGUIDLow(), bot->GetTeam() == ALLIANCE ? "A" : "H", bot->GetLevel(), bot->GetName());
-                    group->RemoveMember(bot->GetObjectGuid(), 0);
-                }
-            }
+            bool leaveGroup = !ai->HasRealPlayerMaster() && bot->GetGroup();
+            if (leaveGroup)
+                sLog.outDetail("Repop: Removing bot #%d %s:%d <%s> from group", bot->GetGUIDLow(), bot->GetTeam() == ALLIANCE ? "A" : "H", bot->GetLevel(), bot->GetName());
 
             RESET_AI_VALUE(ObjectGuid, "old target");
             RESET_AI_VALUE(ObjectGuid, "current target");
@@ -164,24 +159,51 @@ namespace ai
             travelTarget->SetStatus(TravelStatus::TRAVEL_STATUS_EXPIRED);
             travelTarget->SetExpireIn(1000);
 
+            uint32 mapId = 0;
+            float x = 0.0f, y = 0.0f, z = 0.0f, o = 0.0f;
+            bool heartBeat = true;
             PlayerInfo const* defaultPlayerInfo = sObjectMgr.GetPlayerInfo(bot->getRace(), bot->getClass());
             if (defaultPlayerInfo)
             {
                 sLog.outDetail("Repop: Teleporting bot #%d %s:%d <%s> to spawn", bot->GetGUIDLow(), bot->GetTeam() == ALLIANCE ? "A" : "H", bot->GetLevel(), bot->GetName());
                 //teleport bot to spawn
-                PlayerbotAI::TeleportSafe(bot, defaultPlayerInfo->mapId, defaultPlayerInfo->positionX, defaultPlayerInfo->positionY, defaultPlayerInfo->positionZ, defaultPlayerInfo->orientation);
-                if (bot->isRealPlayer())
-                    bot->SendHeartBeat();
+                mapId = defaultPlayerInfo->mapId;
+                x = defaultPlayerInfo->positionX;
+                y = defaultPlayerInfo->positionY;
+                z = defaultPlayerInfo->positionZ;
+                o = defaultPlayerInfo->orientation;
+                heartBeat = bot->isRealPlayer();
             }
             else
             {
                 sLog.outDetail("Repop: Teleporting bot #%d %s:%d <%s> to homebind", bot->GetGUIDLow(), bot->GetTeam() == ALLIANCE ? "A" : "H", bot->GetLevel(), bot->GetName());
                 //teleport bot to homebind
-                uint32 homeMapId = 0;
-                float homeX = 0.0f, homeY = 0.0f, homeZ = 0.0f;
-                bot->GetHomebindLocation(homeX, homeY, homeZ, homeMapId);
-                PlayerbotAI::TeleportSafe(bot, homeMapId, homeX, homeY, homeZ, bot->GetOrientation());
-                bot->SendHeartBeat();
+                bot->GetHomebindLocation(x, y, z, mapId);
+                o = bot->GetOrientation();
+            }
+
+            if (leaveGroup)
+            {
+                // The group is shared with players of other maps: the world thread takes
+                // the bot out of it while the bot is in the world, then teleports it
+                ai->RunInWorldThread([mapId, x, y, z, o, heartBeat](Player* bot)
+                {
+                    if (!bot->IsInWorld())
+                        return;
+
+                    if (Group* group = bot->GetGroup())
+                        group->RemoveMember(bot->GetObjectGuid(), 0);
+
+                    PlayerbotAI::TeleportSafe(bot, mapId, x, y, z, o);
+                    if (heartBeat)
+                        bot->SendHeartBeat();
+                });
+            }
+            else
+            {
+                PlayerbotAI::TeleportSafe(bot, mapId, x, y, z, o);
+                if (heartBeat)
+                    bot->SendHeartBeat();
             }
 
             sPlayerbotAIConfig.logEvent(ai, "RepopAction");

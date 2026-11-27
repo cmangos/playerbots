@@ -6,6 +6,10 @@ using namespace ai;
 
 bool ResetInstancesAction::Execute(Event& event)
 {
+    // A reset writes instance maps and saves shared by all maps: the world thread resets
+    if (ai->RunActionInWorldThread(getName(), event))
+        return true;
+
     Player* requester = event.getOwner() ? event.getOwner() : GetMaster();
     WorldPacket packet(CMSG_RESET_INSTANCES, 0);
     bot->GetSession()->HandleResetInstancesOpcode(packet);

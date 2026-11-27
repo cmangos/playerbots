@@ -41,6 +41,11 @@ using namespace ai;
 
 bool BGJoinAction::Execute(Event& event)
 {
+    // A rated arena group is built from team members who can be on other maps,
+    // and the groups are shared with them: the world thread joins
+    if (ai->RunActionInWorldThread(getName(), event))
+        return true;
+
     uint32 queueType = AI_VALUE(uint32, "bg type");
     if (!queueType) // force join to fill bg
     {

@@ -18,24 +18,41 @@ namespace ai
         if (!player->GetPlayerbotAI() && !ai->GetSecurity()->CheckLevelFor(PlayerbotSecurityLevel::PLAYERBOT_SECURITY_INVITE, true, player))
             return false;
 
-        if (Group* group = inviter->GetGroup())
+        // The group is shared with players of other maps, and the inviter can be on
+        // another map: the world thread writes them
+        ObjectGuid inviterGuid = inviter->GetObjectGuid();
+        ObjectGuid playerGuid = player->GetObjectGuid();
+        std::string playerName = player->GetName();
+        ai->RunInWorldThread([inviterGuid, playerGuid, playerName](Player* /*bot*/)
         {
-            if(player->GetPlayerbotAI() && !player->GetPlayerbotAI()->IsRealPlayer())
-                if (!group->IsRaidGroup() && group->GetMembersCount() > 4)
-                    group->ConvertToRaid();
-        }
+            Player* inviter = sObjectMgr.GetPlayer(inviterGuid);
+            Player* player = sObjectMgr.GetPlayer(playerGuid);
+            if (!inviter || !player)
+                return;
 
-        WorldPacket p;
-        uint32 roles_mask = 0;
-        p << player->GetName();
-        p << roles_mask;
-        inviter->GetSession()->HandleGroupInviteOpcode(p);
+            if (Group* group = inviter->GetGroup())
+            {
+                if (player->GetPlayerbotAI() && !player->GetPlayerbotAI()->IsRealPlayer())
+                    if (!group->IsRaidGroup() && group->GetMembersCount() > 4)
+                        group->ConvertToRaid();
+            }
+
+            WorldPacket p;
+            uint32 roles_mask = 0;
+            p << playerName;
+            p << roles_mask;
+            inviter->GetSession()->HandleGroupInviteOpcode(p);
+        });
 
         return true;
     }
 
     bool JoinGroupAction::Execute(Event& event)
     {
+        // Leaves, invites and accepts in a row: the groups are written in the world thread
+        if (ai->RunActionInWorldThread(getName(), event))
+            return true;
+
         if (bot->InBattleGround())
             return false;
 
@@ -194,6 +211,10 @@ namespace ai
 
     bool LfgAction::Execute(Event& event)
     {
+        // Leaves, invites and accepts in a row: the groups are written in the world thread
+        if (ai->RunActionInWorldThread(getName(), event))
+            return true;
+
         Player* requester = event.getOwner() ? event.getOwner() : GetMaster();
         if (bot->InBattleGround())
             return false;
@@ -290,6 +311,17 @@ namespace ai
         return false;
     }
 
+    void InviteToGroupAction::ConvertToRaid()
+    {
+        // The group is shared with players of other maps: the world thread writes it
+        ai->RunInWorldThread([](Player* bot)
+        {
+            Group* group = bot->GetGroup();
+            if (group && !group->IsRaidGroup())
+                group->ConvertToRaid();
+        });
+    }
+
     bool InviteNearbyToGroupAction::Execute(Event& event)
     {
         if (!bot->GetGroup())  //Select a random formation to copy.
@@ -352,7 +384,7 @@ namespace ai
 
             //When inviting the 5th member of the group convert to raid for future invites.
             if (group && ai->GetGrouperType() > GrouperType::LEADER_5 && !group->IsRaidGroup() && bot->GetGroup()->GetMembersCount() > 3)
-                group->ConvertToRaid();
+                ConvertToRaid();
 
             Guild* guild = sGuildMgr.GetGuildById(bot->GetGuildId());
             if (sPlayerbotAIConfig.inviteChat && (sRandomPlayerbotMgr.IsFreeBot(bot) || !ai->HasActivePlayerMaster()))
@@ -498,7 +530,7 @@ namespace ai
             //When inviting the 5th member of the group convert to raid for future invites.
             if (group && ai->GetGrouperType() > GrouperType::LEADER_5 && !group->IsRaidGroup() && bot->GetGroup()->GetMembersCount() > 3)
             {
-                group->ConvertToRaid();
+                ConvertToRaid();
             }
 
             if (sPlayerbotAIConfig.inviteChat && (sRandomPlayerbotMgr.IsFreeBot(bot) || !ai->HasActivePlayerMaster()))

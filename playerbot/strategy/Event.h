@@ -21,6 +21,7 @@ namespace ai
         Event(std::string source) : source(source) {}
         Event(std::string source, std::string param, Player* owner = NULL) : source(source), param(param), owner(owner) {}
         Event(std::string source, WorldPacket &packet, Player* owner = NULL) : source(source), packet(packet), owner(owner) {}
+        Event(std::string source, std::string param, WorldPacket &packet, Player* owner) : source(source), param(param), packet(packet), owner(owner) {}
         Event(std::string source, ObjectGuid object, Player* owner = NULL) : source(source), owner(owner) { packet << object; }
         virtual ~Event() {}
 

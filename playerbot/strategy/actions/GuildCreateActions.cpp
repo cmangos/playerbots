@@ -239,33 +239,41 @@ bool PetitionTurnInAction::Execute(Event& event)
         if (!pCreature)
             continue;
 
-        WorldPacket data(CMSG_TURN_IN_PETITION, 8);
-
         Item* petition = petitions.front();
 
         if (!petition)
             return false;
 
-        data << petition->GetObjectGuid();
-
-        bot->GetSession()->HandleTurnInPetitionOpcode(data);
-
-        if (bot->GetGuildId())
+        // The new guild or arena team and its signers, who can be on other maps,
+        // are written in the world thread
+        ObjectGuid petitionGuid = petition->GetObjectGuid();
+        ai->RunInWorldThread([petitionGuid](Player* bot)
         {
-            Guild* guild = sGuildMgr.GetGuildById(bot->GetGuildId());
-            uint32 st, cl, br, bc, bg;
-            bg = urand(0, 51);
-            bc = urand(0, 17);
-            cl = urand(0, 17);
-            br = urand(0, 7);
-            st = urand(0, 180);
-            guild->SetEmblem(st, cl, br, bc, bg);           
+            if (!bot->IsInWorld())
+                return;
 
-            //LANG_GUILD_VETERAN -> can invite, private and initiate -> personal note.
-            guild->SetRankRights(2, GR_RIGHT_GCHATLISTEN | GR_RIGHT_GCHATSPEAK | GR_RIGHT_INVITE | GR_RIGHT_EPNOTE);
-            guild->SetRankRights(3, GR_RIGHT_GCHATLISTEN | GR_RIGHT_GCHATSPEAK | GR_RIGHT_EPNOTE);
-            guild->SetRankRights(4, GR_RIGHT_GCHATLISTEN | GR_RIGHT_GCHATSPEAK | GR_RIGHT_EPNOTE);
-        }
+            WorldPacket data(CMSG_TURN_IN_PETITION, 8);
+            data << petitionGuid;
+
+            bot->GetSession()->HandleTurnInPetitionOpcode(data);
+
+            if (bot->GetGuildId())
+            {
+                Guild* guild = sGuildMgr.GetGuildById(bot->GetGuildId());
+                uint32 st, cl, br, bc, bg;
+                bg = urand(0, 51);
+                bc = urand(0, 17);
+                cl = urand(0, 17);
+                br = urand(0, 7);
+                st = urand(0, 180);
+                guild->SetEmblem(st, cl, br, bc, bg);
+
+                //LANG_GUILD_VETERAN -> can invite, private and initiate -> personal note.
+                guild->SetRankRights(2, GR_RIGHT_GCHATLISTEN | GR_RIGHT_GCHATSPEAK | GR_RIGHT_INVITE | GR_RIGHT_EPNOTE);
+                guild->SetRankRights(3, GR_RIGHT_GCHATLISTEN | GR_RIGHT_GCHATSPEAK | GR_RIGHT_EPNOTE);
+                guild->SetRankRights(4, GR_RIGHT_GCHATLISTEN | GR_RIGHT_GCHATSPEAK | GR_RIGHT_EPNOTE);
+            }
+        });
 
         return true;
     }

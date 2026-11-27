@@ -10,7 +10,11 @@ namespace ai
         LeaveGroupAction(PlayerbotAI* ai, std::string name = "leave") : ChatCommandAction(ai, name) {}
 
         virtual bool Execute(Event& event) override
-        {            
+        {
+            // The group is shared with players of other maps: it is left in the world thread
+            if (ai->RunActionInWorldThread(getName(), event))
+                return true;
+
             Player* master = event.getOwner();
 
             return Leave(master);
@@ -28,6 +32,10 @@ namespace ai
 
         virtual bool Execute(Event& event) override
         {
+            // The group is shared with players of other maps: it is left in the world thread
+            if (ai->RunActionInWorldThread(getName(), event))
+                return true;
+
             WorldPacket& p = event.getPacket();
             p.rpos(0);
             uint32 operation;
@@ -53,6 +61,10 @@ namespace ai
 
         virtual bool Execute(Event& event) override
         {
+            // The group is shared with players of other maps: it is left in the world thread
+            if (ai->RunActionInWorldThread(getName(), event))
+                return true;
+
             WorldPacket& p = event.getPacket();
 
             if (p.GetOpcode() == CMSG_GROUP_UNINVITE)
@@ -92,6 +104,10 @@ namespace ai
 
         virtual bool Execute(Event& event) override
         {
+            // The group is shared with players of other maps: it is left in the world thread
+            if (ai->RunActionInWorldThread(getName(), event))
+                return true;
+
             return Leave(ai->GetGroupMaster());
         }
 

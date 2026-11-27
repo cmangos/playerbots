@@ -228,6 +228,41 @@ bool QuestAction::AcceptQuest(Player* requester, Quest const* quest, uint64 ques
     }
     else
     {
+        if (quest->HasQuestFlag(QUEST_FLAGS_PARTY_ACCEPT) && bot->GetGroup())
+        {
+            // Accepting a party quest writes the other members of the group, who can
+            // be on other maps: the world thread accepts it
+            ObjectGuid requesterGuid = requester ? requester->GetObjectGuid() : ObjectGuid();
+            std::string acceptedMessage = BOT_TEXT2("quest_accepted", args);
+            ai->RunInWorldThread([questId, questGiver, requesterGuid, acceptedMessage](Player* bot)
+            {
+                Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+                if (!quest || !bot->IsInWorld())
+                    return;
+
+                WorldPacket p(CMSG_QUESTGIVER_ACCEPT_QUEST);
+                uint32 unk1 = 0;
+                p << questGiver << questId << unk1;
+                p.rpos(0);
+                bot->GetSession()->HandleQuestgiverAcceptQuestOpcode(p);
+
+                if (bot->CanAddQuest(quest, false) && bot->GetQuestStatus(questId) == QUEST_STATUS_NONE && sPlayerbotAIConfig.syncQuestWithPlayer)
+                    bot->AddQuest(quest, nullptr); //prevent double dbscript call if player is doing it
+
+                if (bot->GetQuestStatus(questId) == QUEST_STATUS_NONE || bot->GetQuestStatus(questId) == QUEST_STATUS_AVAILABLE)
+                    return;
+
+                PlayerbotAI* ai = bot->GetPlayerbotAI();
+                BroadcastHelper::BroadcastQuestAccepted(ai, bot, quest);
+                sPlayerbotAIConfig.logEvent(ai, "AcceptQuestAction", quest->GetTitle(), std::to_string(quest->GetQuestId()));
+
+                Player* requester = requesterGuid ? sObjectMgr.GetPlayer(requesterGuid) : nullptr;
+                ai->TellPlayer(requester, acceptedMessage, PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, false);
+            });
+
+            return true;
+        }
+
         WorldPacket p(CMSG_QUESTGIVER_ACCEPT_QUEST);
         uint32 unk1 = 0;
         p << questGiver << questId << unk1;

@@ -11,6 +11,10 @@ namespace ai
 
         virtual bool Execute(Event& event) override
         {
+            // The group is shared with players of other maps: it is joined in the world thread
+            if (ai->RunActionInWorldThread(getName(), event))
+                return true;
+
             Group* grp = bot->GetGroupInvite();
             if (!grp)
                 return false;

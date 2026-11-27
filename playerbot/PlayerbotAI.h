@@ -423,6 +423,22 @@ public:
     // map's player (teleports, resets, ...) from a foreign map thread.
     void RunOnOwningThread(Player* target, std::function<void(Player*)> action);
 
+    // Groups, guilds, arena teams and instances are shared with players of other
+    // maps: the code that writes them runs in the world thread, while no map is
+    // updating. On the world thread the function runs at once; from a map thread
+    // it runs at the start of the next world update, on the bot found again by
+    // guid, so it captures values only.
+    void RunInWorldThread(std::function<void(Player*)> function);
+
+    // Runs the named action in the world thread, with a copy of the event whose
+    // owner is found again by guid. Returns false on the world thread, where the
+    // caller goes on with the action.
+    bool RunActionInWorldThread(const std::string& name, Event& event);
+
+    // The world thread is the one that updates the bot sessions
+    static void SetWorldThread();
+    static bool IsWorldThread();
+
     // Uses the normal summon path: sets the summon point and sends SMSG_SUMMON_REQUEST so the
     // target accepts and teleports itself on its own map thread. Works for bots and real players.
     // Returns false when target cannot accept a summon (dead, in combat, no session) and the

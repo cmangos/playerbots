@@ -29,6 +29,9 @@ namespace ai
 
         virtual bool Invite(Player* inviter, Player* player);
         virtual bool isUsefulWhenStunned() override { return true; }
+
+    protected:
+        void ConvertToRaid();
     };
 
     class JoinGroupAction : public InviteToGroupAction

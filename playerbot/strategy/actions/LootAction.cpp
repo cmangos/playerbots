@@ -415,10 +415,17 @@ bool StoreLootAction::Execute(Event& event)
     if (!loot)
         return false;
 
+    // The money of a loot with several owners is shared between them, and they
+    // can be on other maps: the world thread hands it out, and the release
+    // follows it in the queue
+    bool queueMoney = gold > 0 && loot->GetOwnerSet().size() > 1;
     if (gold > 0)
     {
         WorldPacket packet(CMSG_LOOT_MONEY, 0);
-        bot->GetSession()->HandleLootMoneyOpcode(packet);
+        if (queueMoney)
+            ai->QueuePacket(packet);
+        else
+            bot->GetSession()->HandleLootMoneyOpcode(packet);
     }
 
     for (uint8 i = 0; i < items; ++i)
@@ -500,7 +507,10 @@ bool StoreLootAction::Execute(Event& event)
     // release loot
     WorldPacket packet(CMSG_LOOT_RELEASE, 8);
     packet << guid;
-    bot->GetSession()->HandleLootReleaseOpcode(packet);
+    if (queueMoney)
+        ai->QueuePacket(packet);
+    else
+        bot->GetSession()->HandleLootReleaseOpcode(packet);
 
     ai->AccelerateRespawn(guid);
 

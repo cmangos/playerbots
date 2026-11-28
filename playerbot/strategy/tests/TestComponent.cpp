@@ -1,3 +1,4 @@
+#include "playerbot/playerbot.h"
 #include "TestComponent.h"
 #include "playerbot/WorldPosition.h"
 #include "playerbot/PlayerbotTextMgr.h"
@@ -7,6 +8,7 @@
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
+#include <algorithm>
 #include <limits>
 
 using namespace ai;
@@ -87,6 +89,22 @@ uint32 ai::GetPartyXpTotal(Player* bot)
     }
 
     return static_cast<uint32>(total > UINT32_MAX ? UINT32_MAX : total);
+}
+
+bool ai::IsFocusTargetHeld(Player* bot, PlayerbotAI* ai, TestContext& ctx)
+{
+    if (!bot || !ai || !bot->IsInWorld() || bot->IsBeingTeleported())
+        return false;
+
+    if (!ctx.focusMobGuid)
+        return false;
+
+    AiObjectContext* context = ai->GetAiObjectContext();
+    if (!context)
+        return false;
+
+    std::list<ObjectGuid> possible = context->GetValue<std::list<ObjectGuid> >("possible targets")->Get();
+    return std::find(possible.begin(), possible.end(), ctx.focusMobGuid) != possible.end();
 }
 
 TestResult TextComponent::TrySplitOnce(const std::string& input, const std::string& delimiter,

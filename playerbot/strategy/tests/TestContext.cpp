@@ -47,6 +47,7 @@ void TestContext::Reset()
     groupOnMapExpected = 0;
     lootStackSeen = false;
     actionSpamArmed = false;
+    targetHeldSeen = false;
     transportRideMs.clear();
     transportRideCredited = 0;
     transportRideOnLastTick = false;

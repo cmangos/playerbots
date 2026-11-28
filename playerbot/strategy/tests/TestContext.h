@@ -97,6 +97,7 @@ namespace ai
 
         bool lootStackSeen = false;
         bool actionSpamArmed = false;
+        bool targetHeldSeen = false;
 
         std::map<uint32, uint32> transportRideMs;
         uint32 transportRideCredited = 0;

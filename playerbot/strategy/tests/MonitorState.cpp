@@ -594,3 +594,23 @@ bool MonitorOutgoingMessage::IsConditionMet(const std::string& monitorStr, Playe
 
     return isFound;
 }
+
+bool MonitorStateTargetHeld::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (!IsFocusTargetHeld(bot, bot->GetPlayerbotAI(), ctx))
+        return false;
+
+    ctx.targetHeldSeen = true;
+    return true;
+}
+
+bool MonitorStateTargetLost::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (!ctx.targetHeldSeen)
+        return false;
+
+    if (!bot->IsInWorld() || bot->IsBeingTeleported())
+        return false;
+
+    return !IsFocusTargetHeld(bot, bot->GetPlayerbotAI(), ctx);
+}

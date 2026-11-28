@@ -14,6 +14,8 @@ namespace ai
     // when ungrouped. Monotonic per member; callers measure the delta against a captured baseline.
     uint32 GetPartyXpTotal(Player* bot);
 
+    bool IsFocusTargetHeld(Player* bot, PlayerbotAI* ai, TestContext& ctx);
+
     class TextComponent
     {
     public:

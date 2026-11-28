@@ -10,10 +10,58 @@
 #include "playerbot/ServerFacade.h"
 #include "playerbot/LootObjectStack.h"
 #include "playerbot/RandomPlayerbotMgr.h"
+#include "playerbot/strategy/values/PossibleTargetsValue.h"
 #include "playerbot/strategy/actions/MovementActions.h"
 #include "Entities/Transports.h"
 
 using namespace ai;
+
+namespace
+{
+    bool ApplyTestAura(Unit* target, uint32 spellId, uint8& visibilityGroup)
+    {
+        visibilityGroup = VISIBILITY_ON;
+        if (!target)
+            return false;
+
+        SpellEntry const* spellInfo = sSpellTemplate.LookupEntry<SpellEntry>(spellId);
+        if (!spellInfo)
+            return false;
+
+        SpellAuraHolder* holder = CreateSpellAuraHolder(spellInfo, target, target);
+        if (!holder)
+            return false;
+
+        uint32 applied = 0;
+        for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+        {
+            uint8 const eff = spellInfo->Effect[i];
+            if (eff != SPELL_EFFECT_APPLY_AURA && eff != SPELL_EFFECT_PERSISTENT_AREA_AURA)
+                continue;
+
+            int32 basePoints = spellInfo->CalculateSimpleValue(SpellEffectIndex(i));
+            int32 damage = 0;
+            Aura* aura = CreateAura(spellInfo, SpellEffectIndex(i), &damage, &basePoints, holder, target);
+            holder->AddAura(aura, SpellEffectIndex(i));
+            ++applied;
+        }
+
+        if (!applied)
+        {
+            delete holder;
+            return false;
+        }
+
+        if (!target->AddSpellAuraHolder(holder))
+        {
+            delete holder;
+            return false;
+        }
+
+        visibilityGroup = uint8(target->GetVisibility());
+        return true;
+    }
+}
 
 TestResult CommandSetupTeleport::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
@@ -385,7 +433,8 @@ TestResult CommandSetupTeleportGroup::Execute(const std::string& params, Player*
 TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
-    uint32 entryId = atoi(params.c_str());
+    bool const useFocus = params.find("focus") == 0;
+    uint32 entryId = useFocus ? ctx.focusMobEntry : (uint32)atoi(params.c_str());
     if (!entryId)
     {
         message = "Invalid creature entry: " + params;
@@ -395,8 +444,19 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
     // Force load the grid at bot's location to ensure creatures are visible
     bot->GetMap()->ForceLoadGrid(bot->GetPositionX(), bot->GetPositionY());
 
-    // First: search via Cell::VisitWorldObjects
     Creature* target = nullptr;
+    if (useFocus)
+    {
+        Creature* focus = bot->IsInWorld() && bot->GetMap() ? bot->GetMap()->GetCreature(ctx.focusMobGuid) : nullptr;
+        if (focus && focus->IsInWorld() && focus->IsAlive())
+            target = focus;
+        else
+            sLog.outString("[TestAction] Bot %s pull focus: focus creature %u is gone, falling back to an entry search for %u",
+                bot->GetName(), ctx.focusMobGuid.GetCounter(), entryId);
+    }
+
+    // First: search via Cell::VisitWorldObjects
+    if (!target)
     {
         std::list<Creature*> creatures;
         MaNGOS::AnyUnitInObjectRangeCheck checker(bot, 500.0f);
@@ -458,6 +518,9 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
         sLog.outString("[TestAction] pull: spawned %s (entry %u) near bot", target->GetName(), entryId);
     }
 
+    if (bot->IsMounted())
+        bot->Unmount();
+
     bot->SetSelectionGuid(target->GetObjectGuid());
     bot->Attack(target, true);
     // Make the boss attack the bot too (prevents evade)
@@ -467,6 +530,38 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
     target->GetCombatManager().SetLeashingDisable(true);
     ctx.focusMobEntry = entryId;
     ctx.focusMobGuid = target->GetObjectGuid();
+
+    uint32 stealthSpell = 0;
+    size_t stealthPos = params.find("stealth=");
+    if (stealthPos != std::string::npos)
+        stealthSpell = (uint32)atoi(params.c_str() + stealthPos + 8);
+
+    if (stealthSpell)
+    {
+        uint8 visibilityGroup = VISIBILITY_ON;
+        if (!ApplyTestAura(target, stealthSpell, visibilityGroup))
+        {
+            message = "pull: failed to apply stealth spell " + std::to_string(stealthSpell);
+            return TestResult::IMPOSSIBLE;
+        }
+
+        WorldObject* viewPoint = bot->GetCamera().GetBody();
+        bool const visible = viewPoint && target->IsVisibleForOrDetect(bot, viewPoint, true);
+
+        sLog.outString("[TestAction] Bot %s pulled creature %s (entry %u) with stealth spell %u, visibility group %u, attackers %u, bot sees it: %s",
+            bot->GetName(), target->GetName(), entryId, stealthSpell, uint32(visibilityGroup),
+            uint32(target->getAttackers().size()), visible ? "yes" : "no");
+
+        if (params.find("require visible") != std::string::npos && !visible)
+        {
+            message = "pull: the engine hides a unit that is attacking the bot (visibility group " +
+                std::to_string(uint32(visibilityGroup)) + ", attackers " + std::to_string(uint32(target->getAttackers().size())) + ")";
+            return TestResult::IMPOSSIBLE;
+        }
+
+        return TestResult::PASS;
+    }
+
     sLog.outString("[TestAction] Bot %s pulling creature %s (entry %u) at distance %.1f",
         bot->GetName(), target->GetName(), entryId, bot->GetDistance(target));
     return TestResult::PASS;
@@ -506,6 +601,17 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
     if (leashPos != std::string::npos && leashRange <= 0.0f)
     {
         message = "Invalid leash range: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    uint32 stealthSpell = 0;
+    size_t stealthPos = params.find("stealth=");
+    if (stealthPos != std::string::npos)
+        stealthSpell = (uint32)atoi(params.c_str() + stealthPos + 8);
+
+    if (stealthPos != std::string::npos && !stealthSpell)
+    {
+        message = "Invalid stealth spell: " + params;
         return TestResult::IMPOSSIBLE;
     }
 
@@ -569,6 +675,19 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
         });
     }
 
+    if (stealthSpell)
+    {
+        uint8 visibilityGroup = VISIBILITY_ON;
+        if (!ApplyTestAura(spawned, stealthSpell, visibilityGroup))
+        {
+            message = "Failed to apply stealth spell " + std::to_string(stealthSpell) + " to spawned creature";
+            return TestResult::IMPOSSIBLE;
+        }
+
+        sLog.outString("[TestAction] Bot %s spawned creature %s (entry %u) with stealth spell %u, visibility group %u",
+            bot->GetName(), spawned->GetName(), entryId, stealthSpell, uint32(visibilityGroup));
+    }
+
     if (params.find("aggro") != std::string::npos && spawned->AI())
         spawned->AI()->AttackStart(bot);
 
@@ -581,6 +700,78 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
 
     sLog.outString("[TestAction] Bot %s spawned creature %s (entry %u) at distance %.1f",
         bot->GetName(), spawned->GetName(), entryId, bot->GetDistance(spawned));
+    return TestResult::PASS;
+}
+
+TestResult CommandSetupStealth::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    bool const self = params.find("self") != std::string::npos;
+
+    uint32 spellId = self ? 1784 : 22766;
+    size_t spellPos = params.find("spell=");
+    if (spellPos != std::string::npos)
+        spellId = (uint32)atoi(params.c_str() + spellPos + 6);
+
+    if (!spellId)
+    {
+        message = "stealth: invalid spell id in " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    Unit* target = nullptr;
+    if (self)
+        target = bot;
+    else if (bot->IsInWorld() && bot->GetMap())
+        target = bot->GetMap()->GetCreature(ctx.focusMobGuid);
+
+    if (!target || !target->IsInWorld())
+    {
+        message = "stealth: no focus creature in world (spawn mob first)";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    bool const requireHeld = params.find("require held") != std::string::npos;
+    if (requireHeld && !IsFocusTargetHeld(bot, ai, ctx))
+    {
+        AiObjectContext* context = ai->GetAiObjectContext();
+        std::list<ObjectGuid> possible = context->GetValue<std::list<ObjectGuid> >("possible targets")->Get();
+        std::string listed;
+        for (ObjectGuid const& guid : possible)
+            listed += std::to_string(guid.GetCounter()) + " ";
+
+        message = "stealth: the bot did not hold the focus target (focus=" + std::to_string(ctx.focusMobGuid.GetCounter()) +
+            " inList=" + (std::find(possible.begin(), possible.end(), ctx.focusMobGuid) != possible.end() ? "yes" : "no") +
+            " friendly=" + (sServerFacade.IsFriendlyTo(target, bot) ? "yes" : "no") +
+            " attackable=" + (bot->CanAttack(target) ? "yes" : "no") +
+            " flags=" + std::to_string(target->GetUInt32Value(UNIT_FIELD_FLAGS)) +
+            " hidden=" + (PossibleTargetsValue::IsHiddenFrom(target, bot) ? "yes" : "no") +
+            " alive=" + (target->IsAlive() ? "yes" : "no") +
+            " attackers=" + std::to_string(uint32(target->getAttackers().size())) +
+            " inCombat=" + (bot->IsInCombat() ? "yes" : "no") +
+            " distance=" + std::to_string(uint32(bot->GetDistance(target))) + "y list=" + listed + ")";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    uint8 visibilityGroup = VISIBILITY_ON;
+    if (!ApplyTestAura(target, spellId, visibilityGroup))
+    {
+        message = "stealth: spell " + std::to_string(spellId) + " could not be applied to " + target->GetName();
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (requireHeld)
+        ctx.targetHeldSeen = true;
+
+    WorldObject* viewPoint = bot->GetCamera().GetBody();
+    bool const visible = viewPoint && target->IsVisibleForOrDetect(bot, viewPoint, true);
+
+    message = std::string(target->GetName()) + " got spell " + std::to_string(spellId) +
+        ", visibility group " + std::to_string(uint32(visibilityGroup)) +
+        ", bot sees it: " + (visible ? "yes" : "no") +
+        " at " + std::to_string(uint32(bot->GetDistance(target))) + "y";
+
+    sLog.outString("[TestAction] Bot %s stealth: %s", bot->GetName(), message.c_str());
     return TestResult::PASS;
 }
 

@@ -21,6 +21,9 @@ PassiveMultiplier::PassiveMultiplier(PlayerbotAI* ai) : Multiplier(ai, "passive"
         allowedActions.push_back("reset ai");
         allowedActions.push_back("reset strats");
         allowedActions.push_back("reset values");
+#ifdef GenerateBotTests
+        allowedActions.push_back("test");
+#endif
         allowedActions.push_back("check mount state");
         allowedActions.push_back("accept invitation");
         allowedActions.push_back("join");

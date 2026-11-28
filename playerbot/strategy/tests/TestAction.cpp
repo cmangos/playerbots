@@ -59,6 +59,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSetupGiveItem>());
     commands.push_back(std::make_unique<CommandSetupEquipItem>());
     commands.push_back(std::make_unique<CommandSpawnMob>());
+    commands.push_back(std::make_unique<CommandSetupStealth>());
     commands.push_back(std::make_unique<CommandFollowFocus>());
     commands.push_back(std::make_unique<CommandKillFocus>());
     commands.push_back(std::make_unique<CommandAwaitFocusCorpse>());
@@ -137,6 +138,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorSpawnAlive>());
     monitors.push_back(std::make_unique<MonitorSpawnResurrected>());
     monitors.push_back(std::make_unique<MonitorSpawnDead>());
+    monitors.push_back(std::make_unique<MonitorStateTargetHeld>());
+    monitors.push_back(std::make_unique<MonitorStateTargetLost>());
 }
 
 bool TestAction::Execute(Event& event)

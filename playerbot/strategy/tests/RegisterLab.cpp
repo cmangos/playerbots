@@ -193,6 +193,58 @@ void TestRegistry::RegisterLabStayGuardTests()
             "observe"
         });
     }
+
+    RegisterTest("lab_stealth_target_dropped", {
+        "# A target that turns stealthy beyond detection range must be dropped, even mid-fight",
+        "monitor not on map 34 => abort \"Bot left the lab map\"",
+        "monitor bot dead => abort \"Bot died on the stealth anchor\"",
+        "require bot is level=80",
+        "nc -rpg,-travel,-follow,-wander,-guard,-stay,+passive",
+        "co +passive",
+        "teleport lab_stockade_center",
+        "wait 15",
+        "clear mobs radius=1500",
+        "spawn mob 16422 dist=4 toward lab_stockade_far aggro level=1",
+        "wait 2",
+        "spawn mob 16422 dist=55 toward lab_stockade_far",
+        "stealth focus require held",
+        "monitor target lost => pass \"Bot dropped a target it can no longer see\"",
+        "monitor time > 60 => fail \"Bot kept a hidden target, or never held it - see the stealth command line in the log\"",
+        "observe"
+    });
+
+    RegisterTest("lab_stealth_never_acquired", {
+        "# A creature hidden before the bot's next tick must never become a valid target",
+        "monitor not on map 34 => abort \"Bot left the lab map\"",
+        "monitor bot dead => abort \"Bot died on the stealth anchor\"",
+        "require bot is level=80",
+        "nc -rpg,-travel,-follow,-wander,-guard,-stay,+passive",
+        "co +passive",
+        "teleport lab_stockade_center",
+        "wait 15",
+        "clear mobs radius=1500",
+        "spawn mob 16422 dist=4 toward lab_stockade_far aggro level=1",
+        "wait 2",
+        "spawn mob 16422 dist=55 toward lab_stockade_far stealth=22766",
+        "monitor target held => fail \"Bot targeted a creature it cannot see\"",
+        "monitor time > 15 => pass \"Bot never targeted the hidden creature for 15 s\"",
+        "observe"
+    });
+
+    RegisterTest("lab_stealth_attacking_mob_targetable", {
+        "# Engine rule checked the other way: a stealthed creature that is attacking the bot stays visible",
+        "monitor not on map 34 => abort \"Bot left the lab map\"",
+        "monitor bot dead => abort \"Bot died on the stealth anchor\"",
+        "require bot is level=80",
+        "nc -rpg,-travel,-follow,-wander,-guard,-stay",
+        "teleport lab_stockade_center",
+        "wait 15",
+        "clear mobs radius=1500",
+        std::string("spawn mob 16422 dist=4 toward lab_stockade_far select"),
+        std::string("pull focus stealth=22766 require visible"),
+        "monitor time > 15 => pass \"Engine keeps an attacked stealthed unit targetable (the real gate is the pull focus require visible check, see the log line)\"",
+        "observe"
+    });
 }
 
 void TestRegistry::RegisterLabLootTests()

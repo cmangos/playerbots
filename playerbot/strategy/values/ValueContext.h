@@ -427,6 +427,7 @@ namespace ai
             creators["needs profession reagents"] = [](PlayerbotAI* ai) { return new NeedsProfessionReagentsValue(ai); };
 
             creators["experience"] = [](PlayerbotAI* ai) { return new ExperienceValue(ai); };
+            creators["progress"] = [](PlayerbotAI* ai) { return new ProgressValue(ai); };
             creators["honor"] = [](PlayerbotAI* ai) { return new HonorValue(ai); };
 
             creators["entry loot usage"] = [](PlayerbotAI* ai) { return new EntryLootUsageValue(ai); };
@@ -500,6 +501,7 @@ namespace ai
             //Stuck
             creators["time since last change"] = [](PlayerbotAI* ai) { return new TimeSinceLastChangeValue(ai); };
             creators["distance moved since"] = [](PlayerbotAI* ai) { return new DistanceMovedSinceValue(ai); };
+            creators["combat health age"] = [](PlayerbotAI* ai) { return new CombatHealthAgeValue(ai); };
 
             creators["runeforge spells"] = [](PlayerbotAI* ai) { return new RuneForgeSpellsValue(ai); };
             creators["best runeforge spell"] = [](PlayerbotAI* ai) { return new BestRuneForgeSpellValue(ai); };

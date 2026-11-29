@@ -234,6 +234,35 @@ namespace ai
         }
     };
 
+    class ProgressValue : public MemoryCalculatedValue<uint32>
+    {
+    public:
+        ProgressValue(PlayerbotAI* ai, std::string name = "progress", uint32 checkInterval = 20) : MemoryCalculatedValue<uint32>(ai, name, checkInterval) {}
+        virtual bool EqualToLast(uint32 value) override { return value == lastValue; }
+        virtual uint32 Calculate() override;
+        virtual std::string Format() override;
+
+        struct Snapshot
+        {
+            uint32 xp = 0;
+            uint32 money = 0;
+            uint32 questObjectives = 0;
+            uint32 kills = 0;
+            uint32 items = 0;
+
+            bool operator==(Snapshot const& other) const
+            {
+                return xp == other.xp && money == other.money && questObjectives == other.questObjectives && kills == other.kills && items == other.items;
+            }
+        };
+
+        Snapshot SnapshotNow();
+
+    private:
+        Snapshot lastSnapshot;
+        uint32 changeCount = 0;
+    };
+
     class HonorValue : public ExperienceValue
     {
     public:

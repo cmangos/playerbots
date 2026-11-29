@@ -719,6 +719,8 @@ public:
     void OnDeath();
     void OnResurrected();
     void LogKillEvents();
+    uint32 GetProgressKills() const { return progressKills; }
+    uint32 GetKillCount(uint32 window) const;
     
     void SetActionDuration(const Action* action);
     void SetActionDuration(uint32 duration);
@@ -767,12 +769,16 @@ private:
     bool UpdateAIReaction(uint32 elapsed, bool minimal, bool isStunned);
     void UpdateFaceTarget(uint32 elapsed, bool minimal);
     bool TryMountWithGroupMaster(Group const& group);
+    bool CountProgressKill(ObjectGuid guid);
 
 protected:
 	Player* bot;
 	Player* master;
 	uint32 accountId;
     ObjectGuid m_killWatchTarget;
+    uint32 progressKills = 0;
+    std::map<uint32, time_t> progressKillRegistry;
+    std::deque<time_t> killTimes;
     AiObjectContext* aiObjectContext;
     Engine* currentEngine;
     ReactionEngine* reactionEngine;

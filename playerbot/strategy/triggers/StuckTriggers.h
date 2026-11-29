@@ -35,8 +35,12 @@ namespace ai
             if (!ai->AllowActivity(ALL_ACTIVITY))
             {
                 RESET_AI_VALUE(WorldPosition, "current position");
+                RESET_AI_VALUE(uint32, "progress");
                 return false;
             }
+
+            if (AI_VALUE2(uint32, "time since last change", "progress") < 10 * MINUTE)
+                return false;
 
             WorldPosition botPos(bot);
 
@@ -78,7 +82,7 @@ namespace ai
             if (!ai->AllowActivity(ALL_ACTIVITY))
             {
                 RESET_AI_VALUE(WorldPosition, "current position");
-                RESET_AI_VALUE(uint32, "experience");
+                RESET_AI_VALUE(uint32, "progress");
                 return false;
             }
 
@@ -119,6 +123,9 @@ namespace ai
             }
 #endif
 
+            if (AI_VALUE2(uint32, "time since last change", "progress") < 15 * MINUTE)
+                return false;
+
             uint32 timeSinceLastMove = AI_VALUE2(uint32, "time since last change", "current position");
 
             if (timeSinceLastMove > 10 * MINUTE)
@@ -127,11 +134,6 @@ namespace ai
 
                 return true;
             }
-
-            uint32 timeSinceLastXp = AI_VALUE2(uint32, "time since last change", "experience");
-
-            if (timeSinceLastXp < 15 * MINUTE)
-                return false;
 
             uint32 distanceMoved = AI_VALUE2(uint32, "distance moved since", 15 * MINUTE);
 
@@ -168,6 +170,9 @@ namespace ai
 
             uint32 timeSinceCombatChange = AI_VALUE2(uint32, "time since last change", "combat::self target");
            
+            if (AI_VALUE(uint32, "combat health age") < 60)
+                return false;
+
             if (timeSinceCombatChange > 5 * MINUTE)
             {
                 ai->TellDebug(ai->GetMaster(), "Stuck: Combat did not change for " + std::to_string(timeSinceCombatChange) + " seconds.", "debug stuck");
@@ -305,6 +310,9 @@ namespace ai
             WorldPosition botPos(bot);
 
             uint32 timeSinceCombatChange = AI_VALUE2(uint32, "time since last change", "combat::self target");
+
+            if (AI_VALUE(uint32, "combat health age") < 60)
+                return false;
 
             if (timeSinceCombatChange > 15 * MINUTE)
             {

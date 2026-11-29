@@ -1402,9 +1402,6 @@ namespace
 
 void PlayerbotAI::LogKillEvents()
 {
-    if (!sPlayerbotAIConfig.hasLog("bot_events.csv"))
-        return;
-
     if (!bot->IsInWorld())
         return;
 
@@ -1412,10 +1409,12 @@ void PlayerbotAI::LogKillEvents()
     if (!map)
         return;
 
+    bool logging = sPlayerbotAIConfig.hasLog("bot_events.csv");
+
     AiObjectContext* context = GetAiObjectContext();
     ObjectGuid target = AI_VALUE(ObjectGuid, "current target");
 
-    auto logIfDead = [this, map](ObjectGuid guid)
+    auto logIfDead = [this, map, logging](ObjectGuid guid)
     {
         if (!guid.IsCreature())
             return;
@@ -1424,10 +1423,18 @@ void PlayerbotAI::LogKillEvents()
         if (!creature || creature->IsAlive())
             return;
 
-        if (!MarkKillLogged(guid))
-            return;
+        if (CountProgressKill(guid))
+        {
+            progressKills++;
+            killTimes.push_back(time(0));
+            while (!killTimes.empty() && time(0) - killTimes.front() > 15 * MINUTE)
+                killTimes.pop_front();
+            while (killTimes.size() > 200)
+                killTimes.pop_front();
+        }
 
-        sPlayerbotAIConfig.logEvent(this, "KillCreature", creature->GetName(), std::to_string(creature->GetEntry()));
+        if (logging && MarkKillLogged(guid))
+            sPlayerbotAIConfig.logEvent(this, "KillCreature", creature->GetName(), std::to_string(creature->GetEntry()));
     };
 
     if (target != m_killWatchTarget)
@@ -1438,6 +1445,39 @@ void PlayerbotAI::LogKillEvents()
     }
 
     logIfDead(target);
+}
+
+bool PlayerbotAI::CountProgressKill(ObjectGuid guid)
+{
+    time_t now = time(0);
+
+    for (auto it = progressKillRegistry.begin(); it != progressKillRegistry.end();)
+    {
+        if (now - it->second > 60)
+            it = progressKillRegistry.erase(it);
+        else
+            ++it;
+    }
+
+    if (progressKillRegistry.find(guid.GetCounter()) != progressKillRegistry.end())
+        return false;
+
+    progressKillRegistry[guid.GetCounter()] = now;
+    return true;
+}
+
+uint32 PlayerbotAI::GetKillCount(uint32 window) const
+{
+    time_t now = time(0);
+
+    uint32 count = 0;
+    for (time_t killed : killTimes)
+    {
+        if (now - killed <= (time_t)window)
+            count++;
+    }
+
+    return count;
 }
 
 void PlayerbotAI::UpdateAIInternal(uint32 elapsed, bool minimal)

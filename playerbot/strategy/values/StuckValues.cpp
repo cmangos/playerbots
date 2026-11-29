@@ -41,3 +41,40 @@ uint32 DistanceMovedSinceValue::Calculate()
 
     return sqrt(maxSqDistance);
 }
+
+uint32 CombatHealthAgeValue::Calculate()
+{
+    std::list<ObjectGuid> attackers = AI_VALUE(std::list<ObjectGuid>, "attackers");
+
+    std::string health = std::to_string(bot->GetHealth());
+
+    uint32 counted = 0;
+    for (ObjectGuid const& guid : attackers)
+    {
+        if (counted >= 10)
+            break;
+
+        Unit* attacker = ai->GetUnit(guid);
+        if (!attacker || !attacker->IsAlive())
+            continue;
+
+        health += "|";
+        health += std::to_string(attacker->GetHealth());
+        counted++;
+    }
+
+    if (!counted)
+    {
+        lastHealth.clear();
+        return 60 * MINUTE;
+    }
+
+    time_t now = time(0);
+    if (health != lastHealth)
+    {
+        lastHealth = health;
+        lastChange = now;
+    }
+
+    return now - lastChange;
+}

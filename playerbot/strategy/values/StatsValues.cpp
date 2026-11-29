@@ -293,3 +293,72 @@ uint8 SpeedValue::Calculate()
     return (uint8) (100.0f * target->GetSpeedRate(MOVE_RUN));
 }
 
+ProgressValue::Snapshot ProgressValue::SnapshotNow()
+{
+    Snapshot snapshot;
+
+    snapshot.xp = bot->GetUInt32Value(PLAYER_XP);
+    snapshot.money = (uint32)bot->GetMoney();
+    snapshot.kills = ai->GetProgressKills();
+
+    QuestStatusMap& questStatusMap = bot->getQuestStatusMap();
+    for (auto& pair : questStatusMap)
+    {
+        for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
+            snapshot.questObjectives += pair.second.m_creatureOrGOcount[objective];
+
+        for (uint32 objective = 0; objective < QUEST_ITEM_OBJECTIVES_COUNT; objective++)
+            snapshot.questObjectives += pair.second.m_itemcount[objective];
+    }
+
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; slot++)
+    {
+        Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+        if (item)
+            snapshot.items += item->GetCount();
+    }
+
+    for (uint8 bagSlot = INVENTORY_SLOT_BAG_START; bagSlot < INVENTORY_SLOT_BAG_END; bagSlot++)
+    {
+        Bag* bag = (Bag*)bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bagSlot);
+        if (!bag)
+            continue;
+
+        for (uint8 slot = 0; slot < bag->GetBagSize(); slot++)
+        {
+            Item* item = bag->GetItemByPos(slot);
+            if (item)
+                snapshot.items += item->GetCount();
+        }
+    }
+
+    return snapshot;
+}
+
+uint32 ProgressValue::Calculate()
+{
+    Snapshot now = SnapshotNow();
+
+    if (!(now == lastSnapshot))
+    {
+        lastSnapshot = now;
+        changeCount++;
+    }
+
+    return changeCount;
+}
+
+std::string ProgressValue::Format()
+{
+    Snapshot now = SnapshotNow();
+
+    std::ostringstream out;
+    out << (int)Get();
+    out << " xp:" << (int)now.xp;
+    out << " money:" << (int)now.money;
+    out << " quest:" << (int)now.questObjectives;
+    out << " kills:" << (int)now.kills;
+    out << " items:" << (int)now.items;
+    out << " last change:" << LastChangeDelay() << "s";
+    return out.str();
+}

@@ -1148,7 +1148,6 @@ void RandomPlayerbotMgr::LoginFreeBots()
                 if (GetEventValue(botGuid, "test"))
                 {
                     std::string testName = GetEventData(botGuid, "test");
-                    testName = std::regex_replace(testName, std::regex("\\'"), "'");
                     TestRegistry::StartTest(bot->GetPlayerbotAI(), testName);
 
                     sRandomPlayerbotMgr.SetValue(botGuid, "test", 0);
@@ -3534,21 +3533,27 @@ std::string RandomPlayerbotMgr::GetEventData(uint32 bot, std::string event)
 
 uint32 RandomPlayerbotMgr::SetEventValue(uint32 bot, std::string event, uint32 value, uint32 validIn, std::string data)
 {
+    // data can come from chat (.bot create): escape copies for SQL, the cache keeps the text as given
+    std::string sqlEvent = event;
+    std::string sqlData = data;
+    CharacterDatabase.escape_string(sqlEvent);
+    CharacterDatabase.escape_string(sqlData);
+
     CharacterDatabase.PExecute("DELETE FROM ai_playerbot_random_bots WHERE owner = 0 AND bot = '%u' AND event = '%s'",
-            bot, event.c_str());
+            bot, sqlEvent.c_str());
     if (value)
     {
         if (data != "")
         {
             CharacterDatabase.PExecute(
                 "INSERT INTO ai_playerbot_random_bots (owner, bot, `time`, validIn, event, `value`, `data`) VALUES ('%u', '%u', '%u', '%u', '%s', '%u', '%s')",
-                0, bot, (uint32)time(0), validIn, event.c_str(), value, data.c_str());
+                0, bot, (uint32)time(0), validIn, sqlEvent.c_str(), value, sqlData.c_str());
         }
         else
         {
             CharacterDatabase.PExecute(
                 "INSERT INTO ai_playerbot_random_bots (owner, bot, `time`, validIn, event, `value`) VALUES ('%u', '%u', '%u', '%u', '%s', '%u')",
-                0, bot, (uint32)time(0), validIn, event.c_str(), value);
+                0, bot, (uint32)time(0), validIn, sqlEvent.c_str(), value);
         }
     }
 

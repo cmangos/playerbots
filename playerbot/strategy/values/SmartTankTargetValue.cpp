@@ -1,6 +1,7 @@
 #include "playerbot/playerbot.h"
 #include "SmartTankTargetValue.h"
 #include "PossibleAttackTargetsValue.h"
+#include "RtiValue.h"
 #include <algorithm>
 
 using namespace ai;
@@ -91,6 +92,9 @@ private:
 ObjectGuid SmartTankTargetValue::Calculate()
 {
     Player* bot = ai->GetBot();
+    ObjectGuid ordered = CombatOrderTargetValue::FindTarget(ai, true);
+    if (ordered) return ordered;
+
     ObjectGuid rti = RtiTargetValue::Calculate();
     if (rti)
     {

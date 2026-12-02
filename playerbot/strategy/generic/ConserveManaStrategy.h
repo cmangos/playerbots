@@ -13,10 +13,10 @@ namespace ai
         virtual float GetValue(Action* action) override;
     };
 
-    class SaveManaMultiplier : public Multiplier
+    class HealerAutoSaveManaMultiplier : public Multiplier
     {
     public:
-        SaveManaMultiplier(PlayerbotAI* ai) : Multiplier(ai, "save mana") {}
+        HealerAutoSaveManaMultiplier(PlayerbotAI* ai) : Multiplier(ai, "healer save mana") {}
 
     public:
         virtual float GetValue(Action* action) override;
@@ -31,8 +31,8 @@ namespace ai
 #ifdef GenerateBotHelp
         virtual std::string GetHelpName() { return "conserve mana"; } //Must equal iternal name
         virtual std::string GetHelpDescription() {
-            return "This strategy will make bots wait longer between casting the same spell twice.\n"
-                   "the delay is based on [h:value|mana save level].";
+            return "This strategy makes healer bots skip heals that waste mana once their mana is below\n"
+                   "AiPlayerbot.SaveManaThreshold.";
         }
         virtual std::vector<std::string> GetRelatedStrategies() { return { }; }
 #endif

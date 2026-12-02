@@ -214,7 +214,7 @@ namespace ai
         CastHealingSpellAction(PlayerbotAI* ai, std::string spell, uint8 estAmount = 15.0f, HealingManaEfficiency manaEfficiency = HealingManaEfficiency::MEDIUM)
             : CastAuraSpellAction(ai, spell, true), manaEfficiency(manaEfficiency), estAmount(estAmount) {}
 
-        // Read by the save mana strategy. estAmount is the percent of a target's health the spell restores.
+        // Read by the conserve mana strategy. estAmount is the percent of a target's health the spell restores.
         HealingManaEfficiency manaEfficiency;
         uint8 estAmount;
 

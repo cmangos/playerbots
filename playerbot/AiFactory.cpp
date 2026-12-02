@@ -527,13 +527,10 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
 #endif
     }
 
-    // STRATEGY_TYPE_HEAL comes only from the healer spec strategies (Holy and Discipline priest, Holy paladin,
-    // Restoration druid and shaman), so dps and tank specs never get save mana whatever heal actions they keep.
-    // Added before the configured strategies are applied, so "-save mana" in the config strategies turns it off.
-    auto addSaveMana = [&]()
+    auto addConserveMana = [&]()
     {
         if (combatEngine->ContainsStrategy(STRATEGY_TYPE_HEAL))
-            combatEngine->addStrategy("save mana");
+            combatEngine->addStrategy("conserve mana");
     };
 
     if (facade->IsRealPlayer() || sRandomPlayerbotMgr.IsFreeBot(player))
@@ -601,12 +598,12 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
         // remove threat for now
         //engine->removeStrategy("threat");
 
-        addSaveMana();
+        addConserveMana();
         combatEngine->ChangeStrategy(sPlayerbotAIConfig.randomBotCombatStrategies);
     }
     else
     {
-        addSaveMana();
+        addConserveMana();
         combatEngine->ChangeStrategy(sPlayerbotAIConfig.combatStrategies);
     }
 

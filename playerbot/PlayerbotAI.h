@@ -717,6 +717,9 @@ public:
     void SetJumpDestination(const WorldPosition& pos) { jumpDestination = pos; }
     void ResetJumpDestination() { jumpDestination = WorldPosition(); }
 
+    void SetStuckDroppedTarget(ObjectGuid guid);
+    bool IsStuckDroppedTarget(ObjectGuid guid) const;
+
     bool IsJumping() { return jumpTime; }
     void SetFallAfterJump() { fallAfterJump = true; }
     void SetJumpTime(uint32 time) { jumpTime = time; }
@@ -796,6 +799,8 @@ protected:
 	Player* master;
 	uint32 accountId;
     ObjectGuid m_killWatchTarget;
+    ObjectGuid stuckDroppedTarget;
+    uint32 stuckDroppedTime = 0;
     uint32 progressKills = 0;
     std::map<uint32, time_t> progressKillRegistry;
     std::deque<time_t> killTimes;

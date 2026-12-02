@@ -130,7 +130,16 @@ bool ReleaseStuckMovementAction::Execute(Event& event)
 
     if (currentTarget)
     {
-        ai->TellDebug(ai->GetMaster(), "Stuck movement: dropping unreachable target.", "debug unstuck");
+        std::string dropMsg = "Stuck movement: dropping unreachable target ";
+        dropMsg += currentTarget->GetName();
+        dropMsg += " (";
+        dropMsg += std::to_string((uint32)currentTarget->GetDistance(bot));
+        dropMsg += " yd, victim ";
+        dropMsg += currentTarget->GetVictim() ? currentTarget->GetVictim()->GetName() : "none";
+        dropMsg += ")";
+        ai->TellDebug(ai->GetMaster(), dropMsg, "debug unstuck");
+
+        ai->SetStuckDroppedTarget(currentTarget->GetObjectGuid());
 
         SET_AI_VALUE(ObjectGuid, "old target", currentTarget->GetObjectGuid());
         SET_AI_VALUE(ObjectGuid, "current target", ObjectGuid());

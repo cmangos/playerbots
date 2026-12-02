@@ -1510,6 +1510,20 @@ void PlayerbotAI::LogKillEvents()
     logIfDead(target);
 }
 
+void PlayerbotAI::SetStuckDroppedTarget(ObjectGuid guid)
+{
+    if (!guid)
+        return;
+
+    stuckDroppedTarget = guid;
+    stuckDroppedTime = WorldTimer::getMSTime();
+}
+
+bool PlayerbotAI::IsStuckDroppedTarget(ObjectGuid guid) const
+{
+    return guid && guid == stuckDroppedTarget && WorldTimer::getMSTimeDiff(stuckDroppedTime, WorldTimer::getMSTime()) < 60000;
+}
+
 bool PlayerbotAI::CountProgressKill(ObjectGuid guid)
 {
     time_t now = time(0);

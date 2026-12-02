@@ -12,6 +12,17 @@ bool DpsAssistAction::isUseful()
     if (bot->HasAura(23333) || bot->HasAura(23335) || bot->HasAura(34976))
         return false;
 
+    Unit* target = GetTarget();
+
+    if (!target)
+        return true;
+
+    if (AI_VALUE(ObjectGuid, "rti target") == target->GetObjectGuid())
+        return true;
+
+    if (ai->IsStuckDroppedTarget(target->GetObjectGuid()) && sServerFacade.GetDistance2d(bot, target) > ai->GetRange("spell"))
+        return false;
+
     return true;
 }
 

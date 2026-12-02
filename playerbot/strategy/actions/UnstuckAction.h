@@ -52,7 +52,7 @@ public:
     virtual std::string GetHelpDescription()
     {
         return "Drops the current target when a movement action has been looping without the bot actually moving,\n"
-               "losing health or changing target - the strategy machine then re-decides.";
+               "losing health or damaging that target - the strategy machine then re-decides.";
     }
     virtual std::vector<std::string> GetUsedActions() { return {}; }
     virtual std::vector<std::string> GetUsedValues() { return { "movement loop age" }; }

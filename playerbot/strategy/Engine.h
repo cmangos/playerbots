@@ -135,6 +135,9 @@ namespace ai
         float lastLoopY = 0.0f;
         uint32 lastLoopHealth = 0;
         ObjectGuid lastLoopTarget;
+        uint32 lastLoopTargetHealth = 0;
+        ObjectGuid loopStartTarget;
+        uint32 loopStartTargetHealth = 0;
         ActionExecutionListeners actionExecutionListeners;
         BotState state;
         Action* lastExecutedAction;

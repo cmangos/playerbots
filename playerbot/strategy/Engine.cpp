@@ -956,6 +956,10 @@ void Engine::TrackLoop(Action* action)
         lastLoopY = pos.coord_y;
         lastLoopHealth = bot->GetHealth();
         lastLoopTarget = AI_VALUE(ObjectGuid, "current target");
+        Unit* startTarget = ai->GetUnit(lastLoopTarget);
+        lastLoopTargetHealth = startTarget ? startTarget->GetHealth() : 0;
+        loopStartTarget = lastLoopTarget;
+        loopStartTargetHealth = lastLoopTargetHealth;
         SET_AI_VALUE(int, "movement loop age", 0);
         return;
     }
@@ -965,7 +969,11 @@ void Engine::TrackLoop(Action* action)
         : 1000000.0f;
 
     ObjectGuid currentTargetGuid = AI_VALUE(ObjectGuid, "current target");
-    bool hasLife = moved > 5.0f || (bot->IsInCombat() && bot->GetHealth() != lastLoopHealth) || (lastLoopTarget && currentTargetGuid != lastLoopTarget);
+    Unit* currentTarget = ai->GetUnit(currentTargetGuid);
+    uint32 currentTargetHealth = currentTarget ? currentTarget->GetHealth() : 0;
+    bool targetDamaged = currentTargetGuid && currentTargetGuid == lastLoopTarget && currentTargetHealth < lastLoopTargetHealth;
+    bool loopTargetDamaged = currentTargetGuid && currentTargetGuid == loopStartTarget && currentTargetHealth < loopStartTargetHealth;
+    bool hasLife = moved > 5.0f || (bot->IsInCombat() && (bot->GetHealth() != lastLoopHealth || targetDamaged || loopTargetDamaged));
 
     if (hasLife)
     {
@@ -975,9 +983,15 @@ void Engine::TrackLoop(Action* action)
         lastLoopY = pos.coord_y;
         lastLoopHealth = bot->GetHealth();
         lastLoopTarget = currentTargetGuid;
+        lastLoopTargetHealth = currentTargetHealth;
+        loopStartTarget = currentTargetGuid;
+        loopStartTargetHealth = currentTargetHealth;
         SET_AI_VALUE(int, "movement loop age", 0);
         return;
     }
+
+    lastLoopTarget = currentTargetGuid;
+    lastLoopTargetHealth = currentTargetHealth;
 
     int age = int(time(0) - lastLoopStart);
     SET_AI_VALUE(int, "movement loop age", age);

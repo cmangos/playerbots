@@ -370,6 +370,11 @@ public:
     std::vector<std::string> startupRunTests;
     bool startupRunTestsPending = false;
 
+    uint32 autoTestIntervalMin = 0;
+    uint32 autoTestSmokePerTick = 3;
+    std::string autoTestSample;
+    std::vector<std::string> autoTestSmokeTests;
+
     bool jumpInBg;
     bool jumpWithPlayer;
     bool jumpFollow;

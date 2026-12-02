@@ -2708,6 +2708,30 @@ void PlayerbotHolder::DepositTestResult(const std::string& testName, const std::
         }
     }
 }
+
+uint32 PlayerbotHolder::GetUnfinishedTestCount()
+{
+    std::lock_guard<std::mutex> lock(testResultsMutex);
+
+    uint32 unfinished = 0;
+    for (const auto& pt : pendingTests)
+        if (!pt.completed)
+            ++unfinished;
+
+    return unfinished;
+}
+
+std::vector<PlayerbotHolder::PendingTest> PlayerbotHolder::TakeTestResultsSince(size_t& seen)
+{
+    std::lock_guard<std::mutex> lock(testResultsMutex);
+
+    std::vector<PendingTest> fresh;
+    for (size_t i = seen; i < testResults.size(); ++i)
+        fresh.push_back(testResults[i]);
+
+    seen = testResults.size();
+    return fresh;
+}
 #endif
 
 uint32 PlayerbotHolder::GetOrCreateAccount(Player* master, std::string& error)

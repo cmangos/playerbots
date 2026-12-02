@@ -188,6 +188,14 @@ public:
         time_t PlayersCheckTimer;
         time_t EventTimeSyncTimer;
         time_t OfflineGroupBotsTimer;
+#ifdef GenerateBotTests
+        time_t AutoTestTimer = 0;
+        size_t AutoTestSmokeCursor = 0;
+        size_t AutoTestResultsSeen = 0;
+        std::vector<std::string> AutoTestRetry;
+        std::vector<std::string> AutoTestRetried;
+        void AutoTestTick();
+#endif
         uint32 AddRandomBots();
         bool ProcessBot(uint32 bot);
         void ScheduleRandomize(uint32 bot, uint32 time);

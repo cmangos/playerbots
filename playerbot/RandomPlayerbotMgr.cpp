@@ -485,15 +485,17 @@ void RandomPlayerbotMgr::LogLiveMapPositions()
         ForEachPlayerbot([&](Player* bot) { AppendLiveMapRow(buffer, seen, bot, timestamp, now); });
 
     for (auto i : GetPlayers())
+    {
         AppendLiveMapRow(buffer, seen, i.second, timestamp, now);
+        if (i.second && i.second->GetPlayerbotMgr())
+            i.second->GetPlayerbotMgr()->ForEachPlayerbot([&](Player* bot) { AppendLiveMapRow(buffer, seen, bot, timestamp, now); });
+    }
 
     sPlayerbotAIConfig.logRaw("bot_positions.csv", buffer);
 }
 
 void RandomPlayerbotMgr::LogPlayerLocation()
 {
-    LogLiveMapPositions();
-
     botCount = 0;
     activeBots = 0;
     if (sPlayerbotAIConfig.randomBotAutologin)
@@ -772,6 +774,9 @@ void RandomPlayerbotMgr::UpdateAIInternal(uint32 elapsed, bool minimal)
     sMemoryMonitor.LogCount(sConfig.GetStringDefault("LogsDir") + "/" + "memory.csv");
     sMemoryMonitor.SampleDiagnostics();
 #endif
+
+    if (sPlayerbotAIConfig.enabled)
+        LogLiveMapPositions();
 
     if (!sPlayerbotAIConfig.randomBotAutologin || !sPlayerbotAIConfig.enabled)
         return;

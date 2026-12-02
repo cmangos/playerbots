@@ -893,7 +893,11 @@ bool PlayerbotAIConfig::IsInRandomAccountList(uint32 id)
 
 bool PlayerbotAIConfig::IsFreeAltBot(uint32 guid)
 {
-    std::shared_ptr<const std::set<uint32>> guids = freeAltBotGuids.load(std::memory_order_acquire);
+    std::shared_ptr<const std::set<uint32>> guids;
+    {
+        std::lock_guard<std::mutex> lock(freeAltBotGuidsLock);
+        guids = freeAltBotGuids;
+    }
     return guids->find(guid) != guids->end();
 }
 
@@ -903,7 +907,10 @@ void PlayerbotAIConfig::RebuildFreeAltBotGuids()
     for (const auto& bot : freeAltBots)
         guids.insert(bot.second);
 
-    freeAltBotGuids.store(std::make_shared<const std::set<uint32>>(std::move(guids)), std::memory_order_release);
+    std::shared_ptr<const std::set<uint32>> snapshot = std::make_shared<const std::set<uint32>>(std::move(guids));
+
+    std::lock_guard<std::mutex> lock(freeAltBotGuidsLock);
+    freeAltBotGuids = std::move(snapshot);
 }
 
 bool PlayerbotAIConfig::IsPartyBotBannedStrategy(const std::string& name)

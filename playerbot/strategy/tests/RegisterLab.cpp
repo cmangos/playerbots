@@ -456,3 +456,39 @@ void TestRegistry::RegisterFleeTests()
         "observe"
     });
 }
+
+void TestRegistry::RegisterTankTargetTests()
+{
+    RegisterTest("lab_tank_target_loose_mob", {
+        "# #427 tank target guard: with one mob on the tank and one on a group member, the tank's 'tank target'",
+        "# value must name the mob that is on the group member. The monitor latches the first tick the value",
+        "# names a creature whose victim is another player - the pick is transient by design (the mob stops",
+        "# being loose the moment the tank attacks it), so a per-tick check would be a flake.",
+        "# Two spawned dummies: 'aggro' puts one on the host, 'aggro group' puts the other on a party member",
+        "# (deterministic, instead of hoping the group's dps steals threat from a passive host).",
+        "# Note: a single-tank fight cannot separate the new tier order from the old lowest-threat rule (a",
+        "# loose mob is almost always also the lowest-threat one) - this guards the peel behaviour itself,",
+        "# not the act of switching implementations.",
+        "monitor not on map 1 => abort \"Bot left the lab map\"",
+        "monitor bot dead => abort \"Bot died during the tank-target probe\"",
+        "monitor tank target loose => pass \"Tank target picked a mob that was attacking a group member\"",
+        "monitor time > 300 => fail \"Tank target never left the bot's own target for a loose mob in 5 min\"",
+        "require bot is level=80 class=1 faction=alliance",
+        "nc -rpg,-travel,+stay",
+        "gm off",
+        "teleport lab_flee_center",
+        "wait 30",
+        "clear mobs radius=1500",
+        "accept quest 2139",
+        "spawn level=80 temporary=1 login=1",
+        "form",
+        "teleport group",
+        "wait 5",
+        "form",
+        std::string("spawn mob ") + std::to_string(DUMMY_ENTRY) + " dist=6 toward lab_flee_far aggro level=80",
+        std::string("spawn mob ") + std::to_string(DUMMY_ENTRY) + " dist=12 toward lab_flee_far aggro level=80",
+        std::string("spawn mob ") + std::to_string(DUMMY_ENTRY) + " dist=8 toward lab_flee_far aggro group level=80",
+        std::string("spawn mob ") + std::to_string(DUMMY_ENTRY) + " dist=14 toward lab_flee_far aggro group level=80",
+        "observe"
+    });
+}

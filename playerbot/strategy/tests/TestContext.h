@@ -40,6 +40,8 @@ namespace ai
         // a grace period instead of on the first tick (same pattern as undergroundCount).
         uint32 cannotReachCount;
         bool combatSeen;
+        bool tankTargetLoose = false;
+        bool tankTargetLogged = false;
         uint32 focusMobEntry;                   
         ObjectGuid focusMobGuid;                
         bool focusMobKilled;                    

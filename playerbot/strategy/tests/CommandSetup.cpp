@@ -688,7 +688,53 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
             bot->GetName(), spawned->GetName(), entryId, stealthSpell, uint32(visibilityGroup));
     }
 
-    if (params.find("aggro") != std::string::npos && spawned->AI())
+    if (params.find("aggro group") != std::string::npos)
+    {
+        Player* victim = nullptr;
+        if (Group* group = bot->GetGroup())
+        {
+            for (Group::member_citerator itr = group->GetMemberSlots().begin(); itr != group->GetMemberSlots().end(); ++itr)
+            {
+                Player* member = sObjectMgr.GetPlayer(itr->guid);
+                if (!member || member == bot || !member->IsInWorld() || !sServerFacade.IsAlive(member))
+                    continue;
+
+                victim = member;
+                break;
+            }
+        }
+
+        if (!victim)
+        {
+            std::list<Player*> players;
+            MaNGOS::AnyPlayerInObjectRangeCheck check(bot, 60.0f);
+            MaNGOS::PlayerListSearcher<MaNGOS::AnyPlayerInObjectRangeCheck> searcher(players, check);
+            Cell::VisitAllObjects(bot, searcher, 60.0f);
+
+            for (Player* candidate : players)
+            {
+                if (candidate == bot || !sServerFacade.IsAlive(candidate))
+                    continue;
+
+                victim = candidate;
+                break;
+            }
+        }
+
+        if (!victim)
+        {
+            sLog.outString("[TestAction] Bot %s found no other player nearby - 'aggro group' attacks the bot instead",
+                bot->GetName());
+            victim = bot;
+        }
+
+        if (spawned->AI())
+            spawned->AI()->AttackStart(victim);
+
+        sLog.outString("[TestAction] Bot %s spawned creature %s (entry %u) on %s",
+            bot->GetName(), spawned->GetName(), entryId, victim->GetName());
+    }
+    else if (params.find("aggro") != std::string::npos && spawned->AI())
         spawned->AI()->AttackStart(bot);
 
     if (params.find("select") != std::string::npos)

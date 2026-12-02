@@ -897,6 +897,7 @@ void TestRegistry::EnsureTestsRegistered()
     RegisterLabMicroTests();
     RegisterLabStayGuardTests();
     RegisterLabLootTests();
+    RegisterTankTargetTests();
 
     sTestsRegistered = true;
     sTestsRegistering = false;

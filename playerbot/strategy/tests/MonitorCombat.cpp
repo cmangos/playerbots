@@ -249,6 +249,45 @@ bool MonitorCombatDeadMobs::IsConditionMet(const std::string& monitorStr, Player
 
 }
 
+bool MonitorCombatTankTargetLoose::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (ctx.tankTargetLoose)
+        return true;
+
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    if (!ai)
+        return false;
+
+    ObjectGuid guid = ai->GetAiObjectContext()->GetValue<ObjectGuid>("tank target")->Get();
+    Unit* target = ai->GetUnit(guid);
+    if (!target || !target->IsInWorld() || target->IsPlayer())
+    {
+        if (!ctx.tankTargetLogged)
+        {
+            ctx.tankTargetLogged = true;
+            sLog.outString("[TestAction] Bot %s tank target value is empty", bot->GetName());
+        }
+        return false;
+    }
+
+    Unit* victim = target->GetVictim();
+    if (!victim || victim == bot || !victim->IsPlayer())
+    {
+        if (!ctx.tankTargetLogged)
+        {
+            ctx.tankTargetLogged = true;
+            sLog.outString("[TestAction] Bot %s tank target %s has victim %s", bot->GetName(), target->GetName(),
+                victim ? victim->GetName() : "none");
+        }
+        return false;
+    }
+
+    ctx.tankTargetLoose = true;
+    sLog.outString("[TestAction] Bot %s tank target %s is on %s, not on the bot (loose mob picked)",
+        bot->GetName(), target->GetName(), victim->GetName());
+    return true;
+}
+
 bool MonitorCombatPartyXp::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     if (!ctx.partyXpCaptured)

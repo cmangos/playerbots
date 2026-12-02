@@ -2,6 +2,8 @@
 #include "playerbot/playerbot.h"
 #include "KarazhanDungeonStrategies.h"
 #include "DungeonMultipliers.h"
+#include "Grids/GridNotifiers.h"
+#include "Grids/GridNotifiersImpl.h"
 
 using namespace ai;
 

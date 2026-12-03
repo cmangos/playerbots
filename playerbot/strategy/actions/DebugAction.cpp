@@ -6478,7 +6478,7 @@ bool DebugAction::HandleUpdownspace(Event& event, Player* requester, const std::
 #ifndef MANGOSBOT_TWO
     bool combinedHitDown = bot->GetMap()->GetHitPosition(botX, botY, startZ, destX_down, destY_down, destZ_down, 0);
 #else
-    bool combinedHitDown = bot->GetMap()->GetHitPosition(botX, botY, startZ, destX_down, destY_down, destZ_down, 0, 0);
+    bool combinedHitDown = bot->GetMap()->GetHitPosition(botX, botY, startZ, destX_down, destY_down, destZ_down, bot->GetPhaseMask(), 0);
 #endif
 
     if (vmapHitDown)
@@ -6504,7 +6504,7 @@ bool DebugAction::HandleUpdownspace(Event& event, Player* requester, const std::
 #ifndef MANGOSBOT_TWO
     bool combinedHitUp = bot->GetMap()->GetHitPosition(botX, botY, startZ, destX_up, destY_up, destZ_up, 0);
 #else
-    bool combinedHitUp = bot->GetMap()->GetHitPosition(botX, botY, startZ, destX_up, destY_up, destZ_up, 0, 0);
+    bool combinedHitUp = bot->GetMap()->GetHitPosition(botX, botY, startZ, destX_up, destY_up, destZ_up, bot->GetPhaseMask(), 0);
 #endif
 
     if (vmapHitUp)
@@ -6621,7 +6621,7 @@ bool DebugAction::HandleHeightForLos(Event& event, Player* requester, const std:
     out << "Bot: (" << botPos.print() << ")\n";
     out << "Master: (" << masterPos.print() << ")\n";
 
-    bool initialLos = botPos.IsInLineOfSight(masterPos, 1.5f);
+    bool initialLos = botPos.IsInLineOfSight(masterPos, 1.5f, UnitPhaseMask(bot));
     out << "Initial LoS (1.5f offset): " << (initialLos ? "YES" : "NO") << "\n";
 
     if (initialLos)
@@ -6639,7 +6639,7 @@ bool DebugAction::HandleHeightForLos(Event& event, Player* requester, const std:
     out << "Searching for bot height...\n";
     for (float botHeight = 0.0f; botHeight <= maxHeight; botHeight += heightStep)
     {
-        bool los = botPos.IsInLineOfSight(masterPos, botHeight);
+        bool los = botPos.IsInLineOfSight(masterPos, botHeight, UnitPhaseMask(bot));
         if (los)
         {
             out << "Found LoS with bot +" << botHeight;

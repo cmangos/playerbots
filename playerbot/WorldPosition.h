@@ -17,6 +17,12 @@ namespace G3D
 
 namespace ai
 {
+#if defined(MANGOSBOT_TWO) || MAX_EXPANSION == 2
+    inline uint32 UnitPhaseMask(const WorldObject* unit) { return unit ? unit->GetPhaseMask() : 0; }
+#else
+    inline uint32 UnitPhaseMask(const WorldObject*) { return 0; }
+#endif
+
     //Constructor types for WorldPosition
     enum WorldPositionConst
     {
@@ -229,24 +235,26 @@ namespace ai
 
         bool IsInStaticLineOfSight(WorldPosition pos, float heightMod = 0.5f) const;
 #if defined(MANGOSBOT_TWO) || MAX_EXPANSION == 2
-        bool IsInLineOfSight(WorldPosition pos, float heightMod = 0.5f) const
+        bool IsInLineOfSight(WorldPosition pos, float heightMod = 0.5f, uint32 phaseMask = 0) const
         {
             if (!isFinite() || !pos.isFinite()) { logNonFinite("IsInLineOfSight", *this, &pos); return false; }
-            return mapid == pos.mapid && getMap(getFirstInstanceId()) && getMap(getFirstInstanceId())->IsInLineOfSight(coord_x, coord_y, coord_z + heightMod, pos.coord_x, pos.coord_y, pos.coord_z + heightMod, 0, true);
+            return mapid == pos.mapid && getMap(getFirstInstanceId()) && getMap(getFirstInstanceId())->IsInLineOfSight(coord_x, coord_y, coord_z + heightMod, pos.coord_x, pos.coord_y, pos.coord_z + heightMod, phaseMask, true);
         }
-        bool GetHitPosition(WorldPosition& pos) const
+        bool GetHitPosition(WorldPosition& pos, uint32 phaseMask = 0) const
         {
             if (!isFinite() || !pos.isFinite()) { logNonFinite("GetHitPosition", *this, &pos); return false; }
-            return getMap(getFirstInstanceId())->GetHitPosition(coord_x, coord_y, coord_z, pos.coord_x, pos.coord_y, pos.coord_z,0, 0.0f);
+            return getMap(getFirstInstanceId())->GetHitPosition(coord_x, coord_y, coord_z, pos.coord_x, pos.coord_y, pos.coord_z, phaseMask, 0.0f);
         }
 #else
-        bool IsInLineOfSight(WorldPosition pos, float heightMod = 0.5f) const
+        bool IsInLineOfSight(WorldPosition pos, float heightMod = 0.5f, uint32 phaseMask = 0) const
         {
+            (void)phaseMask;
             if (!isFinite() || !pos.isFinite()) { logNonFinite("IsInLineOfSight", *this, &pos); return false; }
             return mapid == pos.mapid && getMap(getFirstInstanceId()) && getMap(getFirstInstanceId())->IsInLineOfSight(coord_x, coord_y, coord_z + heightMod, pos.coord_x, pos.coord_y, pos.coord_z + heightMod, true);
         }
-        bool GetHitPosition(WorldPosition& pos)
+        bool GetHitPosition(WorldPosition& pos, uint32 phaseMask = 0)
         {
+            (void)phaseMask;
             if (!isFinite() || !pos.isFinite()) { logNonFinite("GetHitPosition", *this, &pos); return false; }
             return getMap(getFirstInstanceId())->GetHitPosition(coord_x, coord_y, coord_z, pos.coord_x, pos.coord_y, pos.coord_z, 0.0f);
         }

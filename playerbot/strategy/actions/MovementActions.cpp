@@ -411,7 +411,7 @@ bool MovementAction::FlyDirect(const WorldPosition &startPosition, const WorldPo
 
     for (uint32 modZ = 0; modZ < maxDist / 5.0f; modZ++)
     {
-        if (movePosition.currentHeight() > flyHeight && startPosition.IsInLineOfSight(movePosition))
+        if (movePosition.currentHeight() > flyHeight && startPosition.IsInLineOfSight(movePosition, 0.5f, UnitPhaseMask(bot)))
             break;
 
         //movePosition.setZ(movePosition.getZ() + 5.0f);
@@ -3178,7 +3178,7 @@ bool MovementAction::Follow(Unit* target, float distance, float angle)
             {
                 float bottom = terrain->GetHeightStatic(moveToPos.getX(), moveToPos.getY(), moveToPos.getZ());
                 float waterLevel = terrain->GetWaterOrGroundLevel(moveToPos.getX(), moveToPos.getY(), moveToPos.getZ(), bottom, true);
-                bool canSwimToTarget = selfOnSurface && botPos.IsInLineOfSight(tarPos);
+                bool canSwimToTarget = selfOnSurface && botPos.IsInLineOfSight(tarPos, 0.5f, UnitPhaseMask(bot));
                 moveToPos.setZ(waterLevel);
                 if (waterLevel > -200000.0f && waterLevel > bottom)
                 {
@@ -3838,7 +3838,7 @@ bool MovementAction::IsValidPosition(const WorldPosition& position, const WorldP
     const WorldPosition botPosition(bot);
     return botPosition.canPathTo(position, bot) &&
            MaNGOS::IsValidMapCoord(position.getX(), position.getY(), position.getZ(), 0.0f) &&
-           position.IsInLineOfSight(visibleFromPosition, bot->GetCollisionHeight()) &&
+           position.IsInLineOfSight(visibleFromPosition, bot->GetCollisionHeight(), UnitPhaseMask(bot)) &&
            !IsHazardNearPosition(position);
 }
 

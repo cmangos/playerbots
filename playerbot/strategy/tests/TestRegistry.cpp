@@ -375,7 +375,7 @@ void TestRegistry::GenerateTransportTestsImpl(int maxTests)
 
     if (!dockIdList.str().empty())
     {
-        result = WorldDatabase.PQuery((std::string(
+        result = WorldDatabase.PQuery("%s", (std::string(
             "SELECT l.node_id, l.distance, l.to_node_id, p.nr, p.map_id, p.x, p.y, p.z "
             "FROM ai_playerbot_travelnode_link l JOIN ai_playerbot_travelnode_path p "
             "ON p.node_id=l.node_id AND p.to_node_id=l.to_node_id "

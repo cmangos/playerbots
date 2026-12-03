@@ -522,7 +522,7 @@ void TestAction::TellMaster(const std::string& msg)
 
 void TestAction::LogToConsole(const std::string& msg)
 {
-    sLog.outString(msg.c_str());
+    sLog.outString("%s", msg.c_str());
 }
 
 void TestAction::LogToFile(const std::string& msg)

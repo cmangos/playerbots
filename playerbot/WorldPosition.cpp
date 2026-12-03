@@ -993,7 +993,7 @@ bool WorldPosition::loadMapAndVMap(uint32 mapId, uint32 instanceId, int x, int y
         out << sPlayerbotAIConfig.GetTimestampStr();
         out << "+00,\"mmap\", " << x << "," << y << "," << (sTravelMgr.IsBadMmap(mapId, x, y) ? "0" : "1") << ",";
         printWKT(frommGridPair(mGridPair(x, y), mapId), out, 1, true);
-        sPlayerbotAIConfig.log(logName, out.str().c_str());
+        sPlayerbotAIConfig.logRaw(logName, out.str());
     }
 
     return isLoaded;

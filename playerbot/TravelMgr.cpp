@@ -1545,7 +1545,7 @@ void TravelMgr::LoadQuestTravelTable()
         out << "totalavarageGearScore,";
         out << "avarageGearScore";
 
-        sPlayerbotAIConfig.log("activity_pid.csv", out.str().c_str());
+        sPlayerbotAIConfig.logRaw("activity_pid.csv", out.str());
     }
 
     sLog.outString("Loading travel nodes.");
@@ -1589,7 +1589,7 @@ void TravelMgr::LoadQuestTravelTable()
             out << mapId << "," << offset.getX() << "," << offset.getY() << "\n";
         }
 
-        sPlayerbotAIConfig.log("map_offsets.csv", out.str().c_str());
+        sPlayerbotAIConfig.logRaw("map_offsets.csv", out.str());
     }
 
     if (sPlayerbotAIConfig.hasLog("livemap_manifest.json"))
@@ -1684,7 +1684,7 @@ void TravelMgr::LoadQuestTravelTable()
             out << point.getAreaName() << ",";
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("creatures.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("creatures.csv", out.str());
         }
     }
 
@@ -1731,7 +1731,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos,out,1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const ironforgeAreaSouthLimit[] = {
                 -7491.33f,  3093.74f,
@@ -1765,7 +1765,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const stormwindAreaNorthLimit[] = {
                  -8004.25f,  3714.11f,
@@ -1804,7 +1804,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const stormwindAreaSouthLimit[] = {
                  -8725.337891f,  3535.624023f,
@@ -1847,7 +1847,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
             
             mapId = 1;
 
@@ -1876,7 +1876,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
        
             static float const northMiddleLimit[] = {
                   -2280.00f,  4054.00f,
@@ -1932,7 +1932,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const durotarSouthLimit[] = {
                     2755.00f, -3766.00f,
@@ -1976,7 +1976,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const valleyoftrialsSouthLimit[] = {
                     -324.00f, -3869.00f,
@@ -2006,7 +2006,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const middleToSouthLimit[] = {
                         -2402.01f,      4255.70f,
@@ -2043,7 +2043,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const orgrimmarSouthLimit[] = {
                     2132.5076f, -3912.2478f,
@@ -2082,7 +2082,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const feralasThousandNeedlesSouthLimit[] = {
                     -6495.4995f, -4711.981f,
@@ -2125,7 +2125,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             mapId = 530;
 
@@ -2153,7 +2153,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const HellfireZangarSouthLimit[] = {
 
@@ -2187,7 +2187,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
 
             static float const BladeEdgeNetherSouthLimit[] = {
             2074.6831f,  8216.6113f,
@@ -2216,7 +2216,7 @@ void TravelMgr::LoadQuestTravelTable()
             WorldPosition().printWKT(pos, out, 1);
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("vmangoslines.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("vmangoslines.csv", out.str());
     }
 
     if (sPlayerbotAIConfig.hasLog("gos.csv"))
@@ -2243,7 +2243,7 @@ void TravelMgr::LoadQuestTravelTable()
             out << point.getAreaName() << ",";
             out << std::fixed;
 
-            sPlayerbotAIConfig.log("gos.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("gos.csv", out.str());
         }
     }
 
@@ -2306,7 +2306,7 @@ void TravelMgr::LoadQuestTravelTable()
             else
                 out << std::to_string(-1);
 
-            sPlayerbotAIConfig.log("zones.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("zones.csv", out.str());
         }
     }    
 
@@ -2338,7 +2338,7 @@ void TravelMgr::LoadQuestTravelTable()
                     destination->printWKT(out, false);
                     out.seekp(-1, out.cur);
                     out << ")\"";
-                    sPlayerbotAIConfig.log("travel_destinations.csv", out.str().c_str());
+                    sPlayerbotAIConfig.logRaw("travel_destinations.csv", out.str());
                 }
             }
         }

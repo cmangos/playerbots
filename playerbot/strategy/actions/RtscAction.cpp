@@ -181,7 +181,7 @@ bool RTSCAction::Execute(Event& event)
 					out << std::fixed << std::setprecision(2);
 					out << point.print().c_str();
 					
-					sPlayerbotAIConfig.log(fileName, out.str().c_str());
+					sPlayerbotAIConfig.logRaw(fileName, out.str());
 
 					cnt++;
 				}

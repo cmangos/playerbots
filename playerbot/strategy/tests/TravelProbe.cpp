@@ -99,7 +99,7 @@ void TravelProbe::ReportFlip(Player* bot, TravelTarget* newTarget, TravelTarget*
     out << (distance > 0.0f ? TravelProbeBucket(distance) : "none") << ",";
     out << reason;
 
-    sPlayerbotAIConfig.log("travel_flip.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("travel_flip.csv", out.str());
 }
 
 static std::vector<uint32> TravelProbeParseLevels(const std::string& spec)

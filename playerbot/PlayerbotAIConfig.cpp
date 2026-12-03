@@ -1337,7 +1337,7 @@ void PlayerbotAIConfig::logEvent(PlayerbotAI* ai, std::string eventName, std::st
         out << "\"" << info2 << "\",";
         out << LocationColumns(bot);
 
-        log("bot_events.csv", out.str().c_str());
+        logRaw("bot_events.csv", out.str());
     }
 };
 

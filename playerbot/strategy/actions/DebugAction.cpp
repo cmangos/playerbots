@@ -1410,7 +1410,7 @@ bool DebugAction::HandleGPS(Event& event, Player* requester, const std::string& 
 
     if (!sPlayerbotAIConfig.isLogOpen("gps.csv"))
         sPlayerbotAIConfig.openLog("gps.csv", "a", true);
-    sPlayerbotAIConfig.log("gps.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("gps.csv", out.str());
 
     return true;
 }
@@ -4080,7 +4080,7 @@ bool DebugAction::HandlePrintTravel(Event& event, Player* requester, const std::
 
                 //sPlayerbotAIConfig.log("travel.csv", out.str().c_str());
                 if(isActive)
-                    sPlayerbotAIConfig.log("travelActive.csv", out.str().c_str());
+                    sPlayerbotAIConfig.logRaw("travelActive.csv", out.str());
             }
 
             if (dest->GetPoints().empty())
@@ -6428,7 +6428,7 @@ bool DebugAction::HandleTransanal(Event& event, Player* requester, const std::st
                         }
                         out << ")\"";
 
-                        sPlayerbotAIConfig.log("transportanalysis.csv", out.str().c_str());
+                        sPlayerbotAIConfig.logRaw("transportanalysis.csv", out.str());
 
                         layerNr++;
                     }

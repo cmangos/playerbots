@@ -527,7 +527,7 @@ void TestAction::LogToConsole(const std::string& msg)
 
 void TestAction::LogToFile(const std::string& msg)
 {
-    sPlayerbotAIConfig.log("bot_test_results.log", msg.c_str());
+    sPlayerbotAIConfig.logRaw("bot_test_results.log", msg);
 }
 
 void TestAction::LogRunRecord(const std::string& kind, const std::string& verdict)

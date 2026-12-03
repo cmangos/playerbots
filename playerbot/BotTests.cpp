@@ -912,7 +912,7 @@ void LogAnalysis::AnalyseTestResults()
         << ",{impossible," << summary.impossible << "}"
         << ",{passRate," << FormatPassRate(summary.pass, summary.total) << "}";
 
-    sPlayerbotAIConfig.log("log_analysis.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("log_analysis.csv", out.str());
 
     std::vector<HistoryRow> historyRows = LoadHistoryRows(historyPath);
 
@@ -1028,7 +1028,7 @@ void LogAnalysis::AnalysePid()
 
     out << sPlayerbotAIConfig.GetTimestampStr()  << "," << "PID" << "," << ss.str().c_str() << "," << aDiff << "," << aBots << "," << maxBots;
 
-    sPlayerbotAIConfig.log("log_analysis.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("log_analysis.csv", out.str());
 
     sLog.outString("========= LAST SERVER RUNTIME: %s", ss.str().c_str());
     sLog.outString("========= AVG DIFF [%d] & AVG ACTIVE BOTS [%d/%d]", aDiff, aBots, maxBots);
@@ -1137,7 +1137,7 @@ void LogAnalysis::AnalyseEvents()
             sLog.outError("Event %s was only seen %d times", event.first.c_str(), eventCount[event.first]);
     }
 
-    sPlayerbotAIConfig.log("log_analysis.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("log_analysis.csv", out.str());
 }
 
 void LogAnalysis::AnalyseQuests()
@@ -1222,7 +1222,7 @@ void LogAnalysis::AnalyseQuests()
         }
     }
 
-    sPlayerbotAIConfig.log("log_analysis.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("log_analysis.csv", out.str());
 }
 
 void LogAnalysis::AnalyseCounts()
@@ -1303,7 +1303,7 @@ void LogAnalysis::AnalyseCounts()
         for(auto& l:list)
             out << ",{" << l.first << "," << l.second << "}";
 
-        sPlayerbotAIConfig.log("log_analysis.csv", out.str().c_str());
+        sPlayerbotAIConfig.logRaw("log_analysis.csv", out.str());
 
         sLog.outString("[Top %d %s]", maxShow, countType[count.first].c_str());
         for (uint32 i = 0; i < std::min(maxShow, (uint32)list.size()); i++)

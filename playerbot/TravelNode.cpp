@@ -576,7 +576,7 @@ bool TravelNode::cropUselessLinks()
                 WorldPosition().printWKT({ *getPosition(),*farNode->getPosition() },out,1);
                 out << std::fixed;
 
-                sPlayerbotAIConfig.log("crop.csv", out.str().c_str());
+                sPlayerbotAIConfig.logRaw("crop.csv", out.str());
             }
         }
         if (farNode->hasLinkTo(this) && farNode->isUselessLink(this))
@@ -593,7 +593,7 @@ bool TravelNode::cropUselessLinks()
                 WorldPosition().printWKT({ *getPosition(),*farNode->getPosition() }, out,1);
                 out << std::fixed;
 
-                sPlayerbotAIConfig.log("crop.csv", out.str().c_str());
+                sPlayerbotAIConfig.logRaw("crop.csv", out.str());
             }
         }
     }
@@ -748,7 +748,7 @@ void TravelNode::print(bool printFailed)
     out << (isImportant() ? 1 : 0) << ",";
     out << mapSize;
 
-    sPlayerbotAIConfig.log("travelNodes.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("travelNodes.csv", out.str());
 
     std::vector<WorldPosition> ppath;
 
@@ -812,7 +812,7 @@ void TravelNode::print(bool printFailed)
             name.erase(remove(name.begin(), name.end(), '\"'), name.end());
             out << name.c_str();
 
-            sPlayerbotAIConfig.log("travelPaths.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("travelPaths.csv", out.str());
         }
     }
 }
@@ -3437,7 +3437,7 @@ void TravelNodeMap::printNodeStore()
     sPlayerbotAIConfig.log(nodeStore, "    public:");
     sPlayerbotAIConfig.log(nodeStore, "    static void loadNodes()");
     sPlayerbotAIConfig.log(nodeStore, "    {");
-    sPlayerbotAIConfig.log(nodeStore, "        TravelNode** nodes = new TravelNode*[%d];", anodes.size());
+    sPlayerbotAIConfig.log(nodeStore, "        TravelNode** nodes = new TravelNode*[%d];", (uint32)anodes.size());
 
     for (uint32 i = 0; i < anodes.size(); i++)
     {
@@ -3464,7 +3464,7 @@ void TravelNodeMap::printNodeStore()
 
                 out << ");";
                 */
-        sPlayerbotAIConfig.log(nodeStore, out.str().c_str());
+        sPlayerbotAIConfig.logRaw(nodeStore, out.str());
 
         saveNodes.insert(std::make_pair(node, i));
     }
@@ -3484,7 +3484,7 @@ void TravelNodeMap::printNodeStore()
 
             //out << std::fixed << std::setprecision(1) << "        nodes[" << i << "]->setPathTo(nodes[" << saveNodes.find(Link.first)->second << "],TravelNodePath(";
             //out << Link.second->print() << "), true);";
-            sPlayerbotAIConfig.log(nodeStore, out.str().c_str());
+            sPlayerbotAIConfig.logRaw(nodeStore, out.str());
         }
     }
 
@@ -3914,7 +3914,7 @@ void TravelNodeMap::calcMapOffset()
         WorldPosition().printWKT(link, out, 1);                                                                                                                                                                                 \
         WorldPosition().printWKT(path, out, 1);                                                                                                                                                                                 \
         out << "type=0 points=" << route.size() << " reach=" << std::fixed << std::setprecision(1) << targetDist << " target=" << targetDist << " remain=" << endPos.distance(path.back()) << "," << path.back();               \
-        sPlayerbotAIConfig.log("deadzone.csv", out.str().c_str());                                                                                                                                                              \
+        sPlayerbotAIConfig.logRaw("deadzone.csv", out.str());                                                                                                                                                                   \
     }
 
 TravelNodeMap::PathFindResult TravelNodeMap::testPathToLoop(const WorldPosition& startPos, const WorldPosition& endPos, const Unit* bot, uint64 uid, std::vector<WorldPosition> route, std::string type) const

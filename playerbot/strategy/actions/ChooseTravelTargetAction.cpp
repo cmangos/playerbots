@@ -322,7 +322,7 @@ void ChooseTravelTargetAction::ReportTravelTarget(Player* bot, Player* requester
 
         out << "," << futureTravelPurposeName;
 
-        sPlayerbotAIConfig.log("travel_map.csv", out.str().c_str());        
+        sPlayerbotAIConfig.logRaw("travel_map.csv", out.str());
     }
 }
 

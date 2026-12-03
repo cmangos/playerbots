@@ -2357,7 +2357,7 @@ bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, 
                     out << subLevel << ",";
                     out << (entry ? entry : -1);
 
-                    sPlayerbotAIConfig.log("bot_movement.csv", out.str().c_str());
+                    sPlayerbotAIConfig.logRaw("bot_movement.csv", out.str());
                 }
 
                 GameObjectInfo const* goInfo = sGOStorage.LookupEntry<GameObjectInfo>(entry);
@@ -2432,7 +2432,7 @@ bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, 
                     out << subLevel << ",";
                     out << (entry ? entry : -1);
 
-                    sPlayerbotAIConfig.log("bot_movement.csv", out.str().c_str());
+                    sPlayerbotAIConfig.logRaw("bot_movement.csv", out.str());
                 }
 
                 if (entry)
@@ -2773,7 +2773,7 @@ bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, 
         out << subLevel << ",";
         out << 0;
 
-        sPlayerbotAIConfig.log("bot_movement.csv", out.str().c_str());
+        sPlayerbotAIConfig.logRaw("bot_movement.csv", out.str());
     }
 
     if (!react)

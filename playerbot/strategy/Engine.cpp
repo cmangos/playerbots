@@ -260,7 +260,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                             out << (ai->GetBot()->IsInCombat() ? "combat" : "non-combat") << ",";
                             WorldPosition(ai->GetBot()).printWKT(out);
 
-                            sPlayerbotAIConfig.log("bot_reactions.csv", out.str().c_str());
+                            sPlayerbotAIConfig.logRaw("bot_reactions.csv", out.str());
                         }
 
 #ifdef PLAYERBOT_ELUNA

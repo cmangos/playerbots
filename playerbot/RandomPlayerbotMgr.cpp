@@ -377,7 +377,7 @@ inline void print_line(Unit* bot, const std::vector<std::pair<int, int>> line, b
     out << std::to_string(bot->getRace()) << ",";
     out << std::to_string(bot->getClass()) << ",";
     out << (is_sqDist_greater_200 ? "1" : "0");
-    sPlayerbotAIConfig.log("player_paths.csv", out.str().c_str());
+    sPlayerbotAIConfig.logRaw("player_paths.csv", out.str());
 }
 
 inline void print_path(Unit* bot, std::vector<std::pair<int, int>>& log)
@@ -615,7 +615,7 @@ void RandomPlayerbotMgr::LogPlayerLocation()
                                     out << std::to_string(bot->getClass()) << ",";
                                     out << (walkable ? "1" : "0") << ",";
                                     out << lastMove.moveEvent.getSource();
-                                    sPlayerbotAIConfig.log("player_route.csv", out.str().c_str());
+                                    sPlayerbotAIConfig.logRaw("player_route.csv", out.str());
                                 }
                             }
                         }
@@ -631,7 +631,7 @@ void RandomPlayerbotMgr::LogPlayerLocation()
                     if (bot->GetGroup())
                         WorldPosition(bot).printWKT({bot, sObjectMgr.GetPlayer(bot->GetGroup()->GetLeaderGuid())}, out, 1);
 
-                    sPlayerbotAIConfig.log("player_location.csv", out.str().c_str());
+                    sPlayerbotAIConfig.logRaw("player_location.csv", out.str());
 
                     PlayerbotAI* heartbeatAi = bot->GetPlayerbotAI();
                     if (sPlayerbotAIConfig.hasLog("bot_heartbeat.csv") && heartbeatAi && heartbeatAi->HasStrategy("debug heartbeat", BotState::BOT_STATE_NON_COMBAT))
@@ -646,7 +646,7 @@ void RandomPlayerbotMgr::LogPlayerLocation()
                         WorldPosition(bot).printWKT(hb);
                         hb << sPlayerbotAIConfig.LocationColumns(bot, true);
 
-                        sPlayerbotAIConfig.log("bot_heartbeat.csv", hb.str().c_str());
+                        sPlayerbotAIConfig.logRaw("bot_heartbeat.csv", hb.str());
                     }
 
                     if (sPlayerbotAIConfig.hasLog("player_paths.csv") && WorldPosition(bot))
@@ -710,7 +710,7 @@ void RandomPlayerbotMgr::LogPlayerLocation()
                 if (bot->GetGroup())
                     WorldPosition(bot).printWKT({bot, sObjectMgr.GetPlayer(bot->GetGroup()->GetLeaderGuid())}, out, 1);
 
-                sPlayerbotAIConfig.log("player_location.csv", out.str().c_str());
+                sPlayerbotAIConfig.logRaw("player_location.csv", out.str());
 
                 if (sPlayerbotAIConfig.hasLog("player_paths.csv") && WorldPosition(bot))
                 {
@@ -1129,7 +1129,7 @@ void RandomPlayerbotMgr::ScaleBotActivity()
         out << GetMetricDelta(botPerformanceMetrics["gearscore"]) * 12 * 60 << ",";
         //out << CharacterDatabase.m_threadBody->m_sqlQueue.size();
 
-        sPlayerbotAIConfig.log("activity_pid.csv", out.str().c_str());
+        sPlayerbotAIConfig.logRaw("activity_pid.csv", out.str());
     }
 }
 
@@ -3210,7 +3210,7 @@ void RandomPlayerbotMgr::PrintTeleportCache()
             out << level << ",";
             WorldPosition(p).printWKT(out);
             out << "LEVEL" << ",0," << WorldPosition(p).getAreaName(true, true);
-            sPlayerbotAIConfig.log("telecache.csv", out.str().c_str());
+            sPlayerbotAIConfig.logRaw("telecache.csv", out.str());
         }
     }
 
@@ -3226,7 +3226,7 @@ void RandomPlayerbotMgr::PrintTeleportCache()
                 out << level << ",";
                 WorldPosition(p).printWKT(out);
                 out << "RPG" << "," << race << "," << WorldPosition(p).getAreaName(true, true);
-                sPlayerbotAIConfig.log("telecache.csv", out.str().c_str());
+                sPlayerbotAIConfig.logRaw("telecache.csv", out.str());
             }
         }
     }

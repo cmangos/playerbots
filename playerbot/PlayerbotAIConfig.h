@@ -445,7 +445,7 @@ public:
     bool hasLog(std::string fileName) { return std::find(allowedLogFiles.begin(), allowedLogFiles.end(), fileName) != allowedLogFiles.end(); };
     bool openLog(std::string fileName, char const* mode = "a", bool haslog = false);
     bool isLogOpen(std::string fileName) { auto it = logFiles.find(fileName); return it != logFiles.end() && it->second.second;}
-    void log(std::string fileName, const char* str, ...);
+    void log(std::string fileName, const char* str, ...) ATTR_PRINTF(3, 4);
     void logRaw(std::string fileName, const std::string& text);
     void openBootLog(std::string fileName, const std::string& header = "");
     std::string GetLogsDir();

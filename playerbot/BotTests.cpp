@@ -5,8 +5,10 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <cstdlib>
 #include <deque>
 #include <iomanip>
+#include <limits>
 #include <map>
 #include <set>
 #include <sstream>
@@ -813,6 +815,26 @@ namespace
                 << "</ul></body></html>";
         WriteTextFile(JoinPath(logsDir, LANDING_PAGE_FILE), landing.str());
     }
+
+    bool ParseLogInt(const std::string& text, int64& value)
+    {
+        const char* begin = text.c_str();
+        char* end = nullptr;
+
+        errno = 0;
+        long long parsed = std::strtoll(begin, &end, 10);
+        if (end == begin || errno == ERANGE)
+            return false;
+
+        while (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n')
+            ++end;
+
+        if (*end != '\0')
+            return false;
+
+        value = parsed;
+        return true;
+    }
 }
 
 void LogAnalysis::RunAnalysis()
@@ -939,7 +961,7 @@ void LogAnalysis::AnalysePid()
 
         Tokens tokens = StrSplit(line, ",");
 
-        if (tokens.size() < 8)
+        if (tokens.size() < 9)
             continue;
 
         if (tokens.size() > 50)//Multiple servers running
@@ -948,20 +970,30 @@ void LogAnalysis::AnalysePid()
         if (tokens[0] == "Timestamp") //Header line
             continue;
 
-        activeBots.push_back(stoi(tokens[6]));
-        totalBots.push_back(stoi(tokens[7]));
-        avgDiff.push_back(stoi(tokens[2]));
+        int64 activeBotsValue, totalBotsValue, avgDiffValue, runTimeValue;
+        if (!ParseLogInt(tokens[7], activeBotsValue) ||
+            !ParseLogInt(tokens[8], totalBotsValue) ||
+            !ParseLogInt(tokens[2], avgDiffValue) ||
+            activeBotsValue < 0 || totalBotsValue < 0)
+            continue;
+
         if (tokens[0][0] == '.')
             tokens[0] = "0" + tokens[0];
 
-        if (!Qualified::isValidNumberString(tokens[0]))
+        if (!Qualified::isValidNumberString(tokens[0]) ||
+            !ParseLogInt(tokens[0], runTimeValue) ||
+            runTimeValue < 0 || runTimeValue > int64(std::numeric_limits<uint32>::max()))
             continue;
 
-        runTime = stoi(tokens[0]);
+        runTime = uint32(runTimeValue);
 
-        if ((uint32)stoi(tokens[7]) > maxBots)
+        activeBots.push_back(uint32(activeBotsValue));
+        totalBots.push_back(uint32(totalBotsValue));
+        avgDiff.push_back(uint32(avgDiffValue));
+
+        if (activeBots.back() > maxBots)
         {
-            maxBots = (uint32)stoi(tokens[7]);
+            maxBots = activeBots.back();
             start = avgDiff.size();
         }
     }

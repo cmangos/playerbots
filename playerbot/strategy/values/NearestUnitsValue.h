@@ -56,19 +56,7 @@ namespace ai
             MaNGOS::UnitListSearcher<MaNGOS::AnyUnfriendlyUnitInObjectRangeCheck> searcher(targets, u_check);
             Cell::VisitAllObjects(bot, searcher, range);
         }
-        bool AcceptUnit(Unit* unit) override
-        {
-            if (!unit || !unit->IsAlive() || !sServerFacade.IsHostileTo(unit, bot))
-                return false;
-
-            return unit->HasAuraType(SPELL_AURA_MOD_STEALTH) || unit->HasAuraType(SPELL_AURA_MOD_INVISIBILITY);
-
-            /*uint32 dispelMask = 0;
-            dispelMask |= GetDispellMask(DispelType(DISPEL_STEALTH));
-            dispelMask |= GetDispellMask(DispelType(DISPEL_INVISIBILITY));
-
-            return unit->HasMechanicMaskOrDispelMaskAura(dispelMask, 0, bot);*/
-        }
+        bool AcceptUnit(Unit* unit) override;
     };
 
     class NearestStealthedSingleUnitValue : public UnitCalculatedValue

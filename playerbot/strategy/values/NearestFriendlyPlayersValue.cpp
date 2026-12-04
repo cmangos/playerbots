@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "NearestFriendlyPlayersValue.h"
+#include "PossibleTargetsValue.h"
 
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
@@ -19,5 +20,9 @@ void NearestFriendlyPlayersValue::FindUnits(std::list<Unit*> &targets)
 bool NearestFriendlyPlayersValue::AcceptUnit(Unit* unit)
 {
     ObjectGuid guid = unit->GetObjectGuid();
-    return guid.IsPlayer() && guid != ai->GetBot()->GetObjectGuid();
+    if (!guid.IsPlayer() || guid == ai->GetBot()->GetObjectGuid())
+        return false;
+
+    // Stealthed or invisible players are left out until the bot detects them, as a player's client does
+    return !PossibleTargetsValue::IsHiddenFrom(unit, bot);
 }

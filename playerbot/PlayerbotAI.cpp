@@ -71,9 +71,15 @@ std::set<std::string> PlayerbotAI::unsecuredCommands;
 
 uint32 PlayerbotChatHandler::extractQuestId(std::string str)
 {
-    char* source = (char*)str.c_str();
-    char* cId = ExtractKeyFromLink(&source,"Hquest");
-    return cId ? atol(cId) : 0;
+    // ChatHandler::Extract* uses strtok, which is not safe from map threads
+    size_t pos = str.find("|Hquest:");
+    if (pos != std::string::npos)
+        return static_cast<uint32>(strtoul(str.c_str() + pos + 8, nullptr, 10));
+
+    if (!str.empty() && str[0] >= '0' && str[0] <= '9')
+        return static_cast<uint32>(strtoul(str.c_str(), nullptr, 10));
+
+    return 0;
 }
 
 void PacketHandlingHelper::AddHandler(uint16 opcode, std::string handler, bool shouldDelay)
@@ -4501,7 +4507,7 @@ Aura* PlayerbotAI::GetAura(uint32 spellId, Unit* unit, bool checkIsOwner)
             {
                 if (checkIsOwner)
                 {
-                    if (aura->GetHolder() && aura->GetHolder()->GetCasterGuid() == bot->GetObjectGuid())
+                    if (auraTmp->GetHolder() && auraTmp->GetHolder()->GetCasterGuid() == bot->GetObjectGuid())
                     {
                         aura = auraTmp;
                         break;

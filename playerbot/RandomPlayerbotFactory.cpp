@@ -1050,13 +1050,13 @@ void RandomPlayerbotFactory::CreateRandomBots()
     for (auto pl : sObjectAccessor.GetPlayers())
     {
         Player* player = pl.second;
-        account_creations.push_back(std::async([player] {player->SaveToDB(); }));
+        bot_creations.push_back(std::async([player] {player->SaveToDB(); }));
     }
 
-    for (uint32 i = 0; i < account_creations.size(); i++)
+    for (uint32 i = 0; i < bot_creations.size(); i++)
     {
         bar2.step();
-        account_creations[i].wait();
+        bot_creations[i].wait();
     }
 
     std::vector<Player*> players;

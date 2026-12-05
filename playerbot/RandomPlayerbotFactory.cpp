@@ -258,7 +258,7 @@ uint8 RandomPlayerbotFactory::GetRandomRace(uint8 cls, Team team)
     return availableRaces[cls].front();
 }
 
-void RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8& skin, uint8& face, uint8& hairStyle, uint8& hairColor, uint8& facialHair)
+bool RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8& skin, uint8& face, uint8& hairStyle, uint8& hairColor, uint8& facialHair)
 {
     std::vector<uint8> skinColors, facialHairTypes;
     std::vector<std::pair<uint8, uint8>> faces, hairs;
@@ -304,8 +304,10 @@ void RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8
     }
 
     // Keep the caller's defaults if the race/gender has no sections to pick from.
-    if (skinColors.empty() || faces.empty() || hairs.empty())
-        return;
+    // skinColors is not required: skin comes from the face entry below, so a
+    // race/gender with FACE and HAIR rows but no SKIN row is still usable.
+    if (faces.empty() || hairs.empty())
+        return false;
 
     std::pair<uint8, uint8> faceEntry = faces[urand(0, faces.size() - 1)];
     std::pair<uint8, uint8> hairEntry = hairs[urand(0, hairs.size() - 1)];
@@ -324,6 +326,7 @@ void RandomPlayerbotFactory::RandomizeAppearance(uint8 race, uint8 gender, uint8
     (void)facialHairTypes;
     facialHair = 0;
 #endif
+    return true;
 }
 
 bool RandomPlayerbotFactory::CreateRandomBot(uint8 cls, uint8 inputRace)
@@ -343,12 +346,24 @@ bool RandomPlayerbotFactory::CreateRandomBot(uint8 cls, uint8 inputRace)
     auto it = freeNames.find(raceAndGender);
     if (it == freeNames.end() || it->second.empty())
     {
-        // Try fallback: generate new name with suffix if all names exhausted
-        // First try other gender
-        std::string baseName = CreateRandomBotName(raceAndGender);
-        if (baseName.empty())
-            return false;
-        name = baseName;
+        // The rolled gender has no names left. Try the other one before giving up -
+        // the old code's comment promised exactly this ("First try other gender")
+        // but called CreateRandomBotName, which locks the same non-recursive
+        // nameMutex this function already holds and so self-deadlocked the world
+        // thread; it also just re-tested this same empty-pool condition and
+        // returned "", so there was nothing to reach. Checking both genders here
+        // also makes failure depend on the race alone rather than on the gender
+        // roll, which is what lets the caller treat a failure as conclusive.
+        gender = (gender == GENDER_MALE) ? GENDER_FEMALE : GENDER_MALE;
+        raceAndGender = CombineRaceAndGender(gender, race);
+        it = freeNames.find(raceAndGender);
+    }
+
+    if (it == freeNames.end() || it->second.empty())
+    {
+        sLog.outError("No more names left for random bots for race %u (both genders); add rows to ai_playerbot_names",
+            static_cast<uint32>(race));
+        return false;
     }
     else
     {
@@ -362,7 +377,16 @@ bool RandomPlayerbotFactory::CreateRandomBot(uint8 cls, uint8 inputRace)
         return false;
 
     uint8 skin = 0, face = 0, hairStyle = 0, hairColor = 0, facialHair = 0;
-    RandomizeAppearance(race, gender, skin, face, hairStyle, hairColor, facialHair);
+    if (!RandomizeAppearance(race, gender, skin, face, hairStyle, hairColor, facialHair))
+    {
+        // Put the name back. It was drawn above and would otherwise be lost for
+        // the lifetime of the process, draining the pool towards exhaustion on a
+        // tuple that can never be created. nameMutex is still held here.
+        it->second.push_back(name);
+        sLog.outError("Unable to create random bot for account %d - no appearance data for race %u gender %u",
+            accountId, race, gender);
+        return false;
+    }
 
     WorldSession* session = new WorldSession(accountId, NULL, SEC_PLAYER,
 
@@ -835,6 +859,7 @@ void RandomPlayerbotFactory::CreateRandomBots()
 
     sLog.outString("Creating random bot characters...");
     uint32 botsCreated = 0;
+    uint32 botsAttempted = 0;
     BarGoLink bar1(sPlayerbotAIConfig.randomBotAccountCount*
 #ifdef MANGOSBOT_TWO
         10
@@ -880,6 +905,7 @@ void RandomPlayerbotFactory::CreateRandomBots()
 	    uint32 maxAllowed = 9 - count;
 #endif
 	    uint32 created = 0;
+	    uint32 fruitlessPasses = 0;
 
 	    while (!remaining.empty() && created < maxAllowed)
 	    {
@@ -891,6 +917,8 @@ void RandomPlayerbotFactory::CreateRandomBots()
 	        std::random_device rnd;
 		std::mt19937 rng(rnd()); // Mersenne Twister RNG
 		std::shuffle(shuffledKeys.begin(), shuffledKeys.end(), rng);
+
+	        uint32 const createdBefore = created;
 
 	        for (const auto& key : shuffledKeys)
 	        {
@@ -911,6 +939,7 @@ void RandomPlayerbotFactory::CreateRandomBots()
 	                continue;
 #endif
 
+	            botsAttempted++;
 	            if (factory.CreateRandomBot(cls, race))
 	            {
 	                created++;
@@ -920,6 +949,19 @@ void RandomPlayerbotFactory::CreateRandomBots()
 	                    remaining.erase(key);
 	            }
 	        }
+
+	        // Nothing here can make progress once the name pools are exhausted, so
+	        // without a bound the loop re-shuffles and re-fails forever, spinning
+	        // the world thread. Name exhaustion is conclusive on the first pass now
+	        // that both genders are checked, but a pass can also fail for reasons a
+	        // later one survives - a drawn name is consumed even when Player::Create
+	        // then rejects it - so require a few barren passes rather than one.
+	        // `remaining` is deliberately left untouched, so the next account still
+	        // tries and the "left uncreated" report stays accurate.
+	        if (created != createdBefore)
+	            fruitlessPasses = 0;
+	        else if (++fruitlessPasses >= 8)
+	            break;
 	    }
 	}
 	else
@@ -937,8 +979,12 @@ void RandomPlayerbotFactory::CreateRandomBots()
 #endif
                 {
                     uint8 rclss = factory.GetRandomClass();
-                    botsCreated++;
-                    factory.CreateRandomBot(rclss);
+                    // Counted only when it actually happened: the increment used to
+                    // run before the call and ignore the result, so an exhausted
+                    // name pool was still reported as a created character.
+                    botsAttempted++;
+                    if (factory.CreateRandomBot(rclss))
+                        botsCreated++;
                     bar1.step();
                 }
             }
@@ -975,7 +1021,12 @@ void RandomPlayerbotFactory::CreateRandomBots()
 
     if (!botsCreated)
     {
-	    sLog.outString("No new random bots needed. Accounts: %zu, bots: %d.", sPlayerbotAIConfig.randomBotAccounts.size(), totalRandomBotChars);
+	    // "Needed" and "attempted but every one failed" are different states, and
+	    // now that a failed creation is no longer counted they both reach here.
+	    if (botsAttempted)
+	        sLog.outError("No random bots could be created: all %u attempt(s) failed. Accounts: %zu, bots: %d.", botsAttempted, sPlayerbotAIConfig.randomBotAccounts.size(), totalRandomBotChars);
+	    else
+	        sLog.outString("No new random bots needed. Accounts: %zu, bots: %d.", sPlayerbotAIConfig.randomBotAccounts.size(), totalRandomBotChars);
 
         return;
     }

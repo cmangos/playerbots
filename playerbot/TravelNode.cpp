@@ -1144,7 +1144,18 @@ bool TravelPath::UpcommingSpecialMovement(WorldPosition startPos, float maxDist,
     //Walk on / teleport to transport.
     if (TransportMode(ai) < 2 && startP->type == PathNodeType::NODE_TRANSPORT)
     {
-        uint32 entry = nextP->entry;
+        uint32 entry = startP->entry;
+        if (!entry) //Started on a dock connector: the ride is the first node with a real entry.
+        {
+            for (auto p = startP; p != fullPath.end() && p->type == PathNodeType::NODE_TRANSPORT; p++)
+            {
+                if (p->entry)
+                {
+                    entry = p->entry;
+                    break;
+                }
+            }
+        }
 
         if (!onTransport) 
         {
@@ -1154,13 +1165,19 @@ bool TravelPath::UpcommingSpecialMovement(WorldPosition startPos, float maxDist,
 
         for (auto p = startP; p != fullPath.end(); p++) //Move along the transport path to the end of the boat ride.
         {
+            if (p != startP && p->type == PathNodeType::NODE_TRANSPORT && !p->entry)
+            {
+                // makeDockNode's connector starts at the boat stop and ends on shore.
+                cutTo(*p, false);
+                return true;
+            }
             if (p->type != PathNodeType::NODE_TRANSPORT || (p->entry && p->entry != entry))
             {
-                cutTo(*p, false); //PrevP = where transport will stop, startP = dock where we want to walk to.
+                cutTo(*prevP, false); //Keep the last transport stop followed by the destination dock.
                 return true;
             }
 
-            prevP = p;
+            prevP = p; //Last node of the ride seen so far; the cut above keeps it.
         }
     }
         

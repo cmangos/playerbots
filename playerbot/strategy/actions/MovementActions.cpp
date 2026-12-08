@@ -193,7 +193,23 @@ namespace
         {
             const uint32 now = WorldTimer::getMSTime();
 
-            lastMove.boardStop = PathRideStop(lastMove.lastPath);
+            // The ride the stop belongs to: the first transport node with an entry,
+            // so UseTransport only reuses this stop for that transport. Stop and
+            // entry come from the same node; a path with only entry-0 nodes keeps
+            // the first transport node's point and no entry.
+            lastMove.boardStop = WorldPosition();
+            lastMove.boardEntry = 0;
+            for (auto& node : lastMove.lastPath.getPath())
+            {
+                if (node.type == PathNodeType::NODE_TRANSPORT && node.entry)
+                {
+                    lastMove.boardStop = node.point;
+                    lastMove.boardEntry = node.entry;
+                    break;
+                }
+            }
+            if (!lastMove.boardEntry)
+                lastMove.boardStop = PathRideStop(lastMove.lastPath);
             lastMove.boardWaitMs = now ? now : 1;
             lastMove.boardDeadlineMs = lastMove.boardWaitMs + 150000;
         }
@@ -537,6 +553,10 @@ bool MovementAction::MoveOnTransport(PlayerbotAI* ai, GenericTransport* transpor
 
     if (doTeleport)
     {
+        // Finalize the land spline before the core switches to transport coordinates.
+        // Only when boarding: this is also reached every few ticks while already aboard.
+        if (!bot->GetTransport())
+            ai->StopMoving();
         bot->GetMap()->PlayerRelocation(bot, transPos.getX(), transPos.getY(), transPos.getZ(), bot->GetOrientation());
         transport->AddPassenger(bot, true);
         bot->SendHeartBeat();
@@ -1048,7 +1068,7 @@ bool MovementAction::UseTransport(PlayerbotAI* ai, uint32 entry, WorldPosition d
     }
     else if (rideLeg && nearStop)
         lastMove.boardStop = nearStop;
-    else if (lastMove.boardStop && lastMove.boardStop.getMapId() == bot->GetMapId())
+    else if (lastMove.boardStop && lastMove.boardEntry == entry && lastMove.boardStop.getMapId() == bot->GetMapId())
         nearStop = lastMove.boardStop;
 
     const bool wrongStop = nearStop && !NearStop(dockPosition, nearStop, 40.0f);
@@ -1392,7 +1412,7 @@ bool MovementAction::WaitForTransport()
 
     GenericTransport* transport = bot->GetTransport();
 
-    if (!transport || transport->GetEntry() != lastMove.lastTransportEntry || lastMove.lastPath.getPath().front().type != PathNodeType::NODE_TRANSPORT || lastMove.lastPath.getPath().front().entry != lastMove.lastTransportEntry)
+    if (!transport || transport->GetEntry() != lastMove.lastTransportEntry || lastMove.lastPath.getPath().size() < 2 || lastMove.lastPath.getPath().front().type != PathNodeType::NODE_TRANSPORT || lastMove.lastPath.getPath().front().entry != lastMove.lastTransportEntry)
     {
         TransportTrace::instance().Event(bot, transport, "wait", "abort", "resume_transport_lost");
         lastMove.lastTransportEntry = 0;
@@ -1534,8 +1554,17 @@ bool MovementAction::HandleSpecialMovement(TravelPath& path)
     }
 
     //We are getting 'on' transport.
-    if (nextPoint.type == PathNodeType::NODE_TRANSPORT)
+    if (!bot->GetTransport() && nextPoint.type == PathNodeType::NODE_TRANSPORT)
     {
+        // The path is cut as the bot progresses, so the first ride with an entry is
+        // the one being boarded now; earlier legs are already gone.
+        const auto ride = std::find_if(path.getPath().begin(), path.getPath().end(), [](const PathNodePoint& point) {
+            return point.type == PathNodeType::NODE_TRANSPORT && point.entry;
+        });
+        if (ride == path.getPath().end())
+            return false;
+        const PathNodePoint rideStart = *ride;
+
         TransportTrace::instance().Event(bot, nullptr, "wait", "state_enter", "route_stop_reached", nextPoint.point);
 
         LastMovement& lastMove = AI_VALUE(LastMovement&, "last movement");
@@ -1543,12 +1572,22 @@ bool MovementAction::HandleSpecialMovement(TravelPath& path)
         SetMovePath(ai, lastMove, path, "hsm_get_on");
 
         bool approaching = false;
-        bool usedTransport = UseTransport(ai, nextPoint.entry, nextPoint.point, WorldPosition(), TransportMode(ai) > 0, "hsm_get_on", &approaching);
+        bool usedTransport = UseTransport(ai, rideStart.entry, nextPoint.point, WorldPosition(), TransportMode(ai) > 0, "hsm_get_on", &approaching);
 
-        uint32 lastTransportEntry = 0;
-
-        if (usedTransport)
-            AI_VALUE(LastMovement&, "last movement").lastTransportEntry = nextPoint.entry;
+        if (usedTransport && bot->GetTransport() && bot->GetTransport()->GetEntry() == rideStart.entry)
+        {
+            // Skip the entry-zero dock connector and retain the identified boat ride.
+            path.cutTo(rideStart, false);
+            AI_VALUE(LastMovement&, "last movement").setPath(path);
+            AI_VALUE(LastMovement&, "last movement").lastTransportEntry = rideStart.entry;
+        }
+        else if (usedTransport && bot->GetTransport())
+        {
+            // Boarded a different transport than the planned ride. LastMovement stays
+            // as it was; this branch needs !GetTransport(), so the next tick re-plans
+            // from the transport the bot is actually on.
+            sLog.outDetail("%s boarded transport %u, planned ride %u", bot->GetName(), bot->GetTransport()->GetEntry(), rideStart.entry);
+        }
 
         WaitForReach(1000.0f);
         return true;

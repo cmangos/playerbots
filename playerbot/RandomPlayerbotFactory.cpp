@@ -23,6 +23,7 @@
 #endif
 
 #include <random>
+#include <set>
 
 std::map<uint8, std::vector<uint8> > RandomPlayerbotFactory::availableRaces;
 
@@ -361,8 +362,10 @@ bool RandomPlayerbotFactory::CreateRandomBot(uint8 cls, uint8 inputRace)
 
     if (it == freeNames.end() || it->second.empty())
     {
-        sLog.outError("No more names left for random bots for race %u (both genders); add rows to ai_playerbot_names",
-            static_cast<uint32>(race));
+        static std::set<uint8> reportedRaces;
+        if (reportedRaces.insert(race).second)
+            sLog.outError("No more names left for random bots for race %u (both genders); add rows to ai_playerbot_names",
+                static_cast<uint32>(race));
         return false;
     }
     else
@@ -383,8 +386,10 @@ bool RandomPlayerbotFactory::CreateRandomBot(uint8 cls, uint8 inputRace)
         // the lifetime of the process, draining the pool towards exhaustion on a
         // tuple that can never be created. nameMutex is still held here.
         it->second.push_back(name);
-        sLog.outError("Unable to create random bot for account %d - no appearance data for race %u gender %u",
-            accountId, race, gender);
+        static std::set<std::pair<uint8, uint8>> reportedGaps;
+        if (reportedGaps.insert(std::make_pair(race, gender)).second)
+            sLog.outError("No appearance data (CharSections) for race %u gender %u - random bots of this race/gender are not created; check the client DBC files",
+                static_cast<uint32>(race), static_cast<uint32>(gender));
         return false;
     }
 
@@ -836,6 +841,7 @@ void RandomPlayerbotFactory::CreateRandomBots()
         while (namesNeeded)
         {
             std::string post = GetNamePostFix(postItt);
+            uint32 addedThisPass = 0;
             for (auto name : allNames[raceAndGender])
             {
                 if (name.size() + post.size() > 12)
@@ -845,12 +851,19 @@ void RandomPlayerbotFactory::CreateRandomBots()
                     continue;
                 used[newName] = false;
                 newNames.push_back(newName);
+                addedThisPass++;
                 namesNeeded--;
                 if (!namesNeeded)
                     break;
             }
+            if (!addedThisPass)
+                break;
             postItt++;
         }
+
+        if (namesNeeded)
+            sLog.outDebug(">> Only %zu of %u extra names could be generated for race/gender %u - base names are too long or used up",
+                newNames.size(), totalCharCount / 2, static_cast<uint32>(raceAndGender));
 
         freeNames[raceAndGender].insert(freeNames[raceAndGender].end(), newNames.begin(), newNames.end());
     }

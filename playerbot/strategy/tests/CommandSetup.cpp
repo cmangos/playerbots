@@ -290,8 +290,8 @@ TestResult CommandSetupSetDestination::Execute(const std::string& params, Player
     {
         // Pass the guid-backed entry through: rpg triggers match "rpg target entry == travel
         // target entry" for gray/low-level quests, and a coords-only destination reports 0.
-        TemporaryTravelDestination* tempDest = new TemporaryTravelDestination(loc, (int32)loc.GetEntry());
-        target->SetTarget(tempDest, tempDest->GetPosition());
+        std::shared_ptr<TemporaryTravelDestination> tempDest = TemporaryTravelDestination::Create(loc, (int32)loc.GetEntry());
+        target->SetTarget(tempDest);
         target->SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
         target->SetForced(!nonForced);
         target->SetConditions({"not::manual bool::is travel refresh"});
@@ -313,6 +313,43 @@ TestResult CommandSetupSetDestination::Execute(const std::string& params, Player
         message = "Could not get travel target value";
         return TestResult::IMPOSSIBLE;
     }
+    return TestResult::PASS;
+}
+
+TestResult CommandSetupTravelCopy::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    if (ctx.spawnedBots.empty())
+    {
+        message = "copy travel target needs a spawned bot";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    Player* spawned = sObjectMgr.GetPlayer(ctx.spawnedBots.front());
+    if (!spawned || !spawned->IsInWorld() || !spawned->GetPlayerbotAI())
+        return TestResult::PENDING;
+
+    AiObjectContext* context = ai->GetAiObjectContext();
+    TravelTarget* hostTarget = AI_VALUE(TravelTarget*, "travel target");
+    if (!hostTarget || !hostTarget->GetDestination())
+    {
+        message = "The host has no travel destination to copy";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    TravelTarget* copyTarget = spawned->GetPlayerbotAI()->GetAiObjectContext()->GetValue<TravelTarget*>("travel target")->Get();
+    if (!copyTarget)
+    {
+        message = "The spawned bot has no travel target";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    copyTarget->CopyTarget(hostTarget);
+    copyTarget->SetForced(true);
+
+    ctx.travelCopyTitle = copyTarget->GetDestination()->GetTitle();
+    message = "Copied travel destination " + ctx.travelCopyTitle;
+
     return TestResult::PASS;
 }
 

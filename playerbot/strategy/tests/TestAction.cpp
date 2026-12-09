@@ -42,6 +42,7 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     RegisterCommands();
     RegisterMonitors();
     commands.push_back(std::make_unique<RequireEquip>());
+    commands.push_back(std::make_unique<RequireTravelCopy>());
     commands.push_back(std::make_unique<CleanupParty>());
     TestRegistry::GetAvailableTests();
 }
@@ -53,6 +54,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSetupTeleport>());
     commands.push_back(std::make_unique<CommandSetupGM>());
     commands.push_back(std::make_unique<CommandSetupSetDestination>());
+    commands.push_back(std::make_unique<CommandSetupTravelCopy>());
     commands.push_back(std::make_unique<CommandRequireCreatureAlive>());
     commands.push_back(std::make_unique<CommandSetupRpgTarget>());
     commands.push_back(std::make_unique<CommandSetupPull>());

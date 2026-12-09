@@ -57,6 +57,26 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("movement_walk_long_redridge_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport redridge", "set destination stormwind", "observe", gmVisible});
     RegisterTest("movement_walk_long_duskwood_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport duskwood", "set destination stormwind", "observe", gmVisible});
 
+    RegisterTest("movement_travel_copy_survives_owner_move", {
+        gmInvisible,
+        needAlive,
+        "monitor time > 180 => fail \"Timeout: the copied travel destination did not survive the owner moving on\"",
+        "monitor time > 45 => pass \"The copied travel destination survived the owner moving on\"",
+        "spawn level=1 temporary=1 login=1 group=",
+        "wait 5",
+        "teleport stormwind",
+        "set destination stormwind",
+        "copy travel target",
+        "set destination elwynn",
+        "set destination redridge",
+        "set destination westfall",
+        "set destination elwynn",
+        "wait 1",
+        "require travel copy",
+        "observe",
+        gmVisible
+    });
+
     RegisterTest("scenario_group_skinning_wait_loot_default", {
         "monitor group size < 2 => fail \"Expected second bot in group\"",
         "monitor time > 20 => pass \"Group stayed stable during loot hold window\"",

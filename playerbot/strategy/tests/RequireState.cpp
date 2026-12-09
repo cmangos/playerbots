@@ -1,6 +1,7 @@
 #include "playerbot/playerbot.h"
 #include "RequireState.h"
 #include "playerbot/AiFactory.h"
+#include "playerbot/TravelMgr.h"
 
 using namespace ai;
 
@@ -132,3 +133,60 @@ TestResult RequireEquip::Execute(const std::string& params, Player* bot, Playerb
 }
 
         
+TestResult RequireTravelCopy::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    if (ctx.travelCopyTitle.empty())
+    {
+        message = "No travel destination was copied before this check";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (ctx.spawnedBots.empty())
+    {
+        message = "require travel copy needs a spawned bot";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    Player* spawned = sObjectMgr.GetPlayer(ctx.spawnedBots.front());
+    if (!spawned || !spawned->IsInWorld() || !spawned->GetPlayerbotAI())
+        return TestResult::PENDING;
+
+    TravelTarget* copyTarget = spawned->GetPlayerbotAI()->GetAiObjectContext()->GetValue<TravelTarget*>("travel target")->Get();
+    TravelDestination* destination = copyTarget ? copyTarget->GetDestination() : nullptr;
+    if (!destination)
+    {
+        message = "The copy lost its destination when the owner moved on";
+        return TestResult::FAIL;
+    }
+
+    std::string title = destination->GetTitle();
+    if (title != ctx.travelCopyTitle)
+    {
+        message = "The copy reads " + title + " where " + ctx.travelCopyTitle + " was copied";
+        return TestResult::FAIL;
+    }
+
+    TemporaryTravelDestination* temporary = dynamic_cast<TemporaryTravelDestination*>(destination);
+    if (!temporary)
+    {
+        message = "The copy holds a destination that is not temporary";
+        return TestResult::FAIL;
+    }
+
+    AiObjectContext* context = ai->GetAiObjectContext();
+    TravelTarget* hostTarget = AI_VALUE(TravelTarget*, "travel target");
+    if (hostTarget && hostTarget->GetDestination() == destination)
+    {
+        message = "The host still holds the copied destination, so the copy is not tested";
+        return TestResult::FAIL;
+    }
+
+    if (!temporary->weak_from_this().lock())
+    {
+        message = "The copy does not keep its destination alive";
+        return TestResult::FAIL;
+    }
+
+    return TestResult::PASS;
+}

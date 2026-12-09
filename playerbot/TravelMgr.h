@@ -2,6 +2,7 @@
 
 #include "strategy/AiObject.h"
 #include <boost/functional/hash.hpp>
+#include <memory>
 #include "GuidPosition.h"
 #include "strategy/values/TravelValues.h"
 #include "WorldSquare.h"
@@ -115,6 +116,7 @@ namespace ai
 	{
 	public:
 		TravelDestination() {}
+		virtual ~TravelDestination() = default;
 
 		//void AddPoint(WorldPosition* pos) { points.push_back(pos); }
 
@@ -169,7 +171,10 @@ namespace ai
 	class TemporaryTravelDestination : public TravelDestination, public std::enable_shared_from_this<TemporaryTravelDestination>
     {
     public:
-        TemporaryTravelDestination(WorldPosition destination, int32 destEntry = 0) : TravelDestination(), destination(destination), entry(destEntry) {};
+        static std::shared_ptr<TemporaryTravelDestination> Create(WorldPosition destination, int32 destEntry = 0)
+        {
+            return std::shared_ptr<TemporaryTravelDestination>(new TemporaryTravelDestination(destination, destEntry));
+        }
 
         virtual std::string GetTitle() const override { return destination.print(); }
 
@@ -190,6 +195,8 @@ namespace ai
 		WorldPosition* GetPosition() { return &destination; }
         void SetPosition(WorldPosition newDestination) { destination = newDestination; }
     private:
+        TemporaryTravelDestination(WorldPosition destination, int32 destEntry = 0) : TravelDestination(), destination(destination), entry(destEntry) {};
+
         int32 entry = 0;
         WorldPosition destination;
     };
@@ -401,6 +408,7 @@ namespace ai
 		bool IsMaxRetry(bool isMove) { return isMove ? (moveRetryCount > 10) : (extendRetryCount >= 5); }
 
 		void SetTarget(TravelDestination* tDestination1, WorldPosition* wPosition1);
+		void SetTarget(std::shared_ptr<TemporaryTravelDestination> temporary);
 		
 		void AddCondition(std::string condition) { travelConditions.push_back(condition); }
 		void SetConditions(std::vector<std::string> conditions) { travelConditions = conditions; }
@@ -416,6 +424,8 @@ namespace ai
 
 		void CopyTarget(TravelTarget* const target);
 	private:
+		void SetTargetOwned(TravelDestination* tDestination1, WorldPosition* wPosition1, std::shared_ptr<TemporaryTravelDestination> ownership);
+
 		uint32 GetMaxTravelTime() const { return (1000.0 * Distance(bot)) / bot->GetSpeed(MOVE_RUN); }
 
 		TravelStatus m_status = TravelStatus::TRAVEL_STATUS_NONE;

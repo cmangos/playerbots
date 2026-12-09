@@ -48,6 +48,7 @@ namespace ai
         bool focusMobPassive;                   
         std::vector<ObjectGuid> spawnedBots;    
         std::shared_ptr<BotCreateResult> spawnRequest;
+        std::string travelCopyTitle;
         std::vector<std::string> monitors;      
         std::vector<std::string> deferredCleanups;
         size_t cleanupPc;

@@ -25,7 +25,7 @@ using namespace ai;
 //                      the bot must hand in via its AI
 //
 // Level profiles per test: the quest level, the edge-XP level (quest level + 9 - the highest
-// character level at which Quest::GetXPReward still returns >0) and max level (80).
+// character level at which Quest::GetXPReward still returns >0) and max level (DEFAULT_MAX_LEVEL).
 // Naming: quest_<faction>_<minlvl>_<qlvl>_<title>_<type>_l<level>
 //
 // First pass scope: creature (kill) objectives on overworld spawns only; gameobject and
@@ -61,7 +61,7 @@ namespace
 
     using QuestSpawnMap = std::unordered_map<uint32, QuestSpawn>;
 
-    uint32 const QUEST_LEVEL_CAP = 80;
+    uint32 const QUEST_LEVEL_CAP = DEFAULT_MAX_LEVEL;
     uint32 const MAX_QUESTGEN_SKIP_LOGS = 20;
     uint32 const MAX_CHAIN_DEPTH = 12;
 

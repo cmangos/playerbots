@@ -79,19 +79,23 @@ void Engine::Reset()
 {
     queue.Clear();
 
-    for (std::list<TriggerNode*>::iterator i = triggers.begin(); i != triggers.end(); i++)
+    // Swap the lists out before deleting. A strategy lifecycle hook can call
+    // ChangeStrategy -> Init() -> Reset() while this loop runs; the nested
+    // Reset then sees empty lists instead of pointers this call already freed.
+    std::list<TriggerNode*> triggersToFree;
+    std::list<Multiplier*> multipliersToFree;
+    triggers.swap(triggersToFree);
+    multipliers.swap(multipliersToFree);
+
+    for (TriggerNode* trigger : triggersToFree)
     {
-        TriggerNode* trigger = *i;
         delete trigger;
     }
-    triggers.clear();
 
-    for (std::list<Multiplier*>::iterator i = multipliers.begin(); i != multipliers.end(); i++)
+    for (Multiplier* multiplier : multipliersToFree)
     {
-        Multiplier* multiplier = *i;
         delete multiplier;
     }
-    multipliers.clear();
 }
 
 void Engine::Init()

@@ -386,7 +386,12 @@ std::vector<LootObject> LootObjectStack::OrderByDistance(float maxDistance)
         if (!lootObject.IsLootPossible(bot))
             continue;
 
-        float distance = bot->GetDistance(lootObject.GetWorldObject(bot));
+        // GetWorldObject returns null for a despawned corpse or object
+        WorldObject* wo = lootObject.GetWorldObject(bot);
+        if (!wo)
+            continue;
+
+        float distance = bot->GetDistance(wo);
         if (!maxDistance || distance <= maxDistance)
             sortedMap[distance] = lootObject;
     }

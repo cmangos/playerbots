@@ -73,7 +73,12 @@ bool GuildManageNearbyAction::Execute(Event& event)
     uint32 found = 0;
 
     Guild* guild = sGuildMgr.GetGuildById(bot->GetGuildId());
+    if (!guild)
+        return false;
+
     MemberSlot* botMember = guild->GetMemberSlot(bot->GetObjectGuid());
+    if (!botMember)
+        return false;
 
     std::list<ObjectGuid> nearGuids = ai->GetAiObjectContext()->GetValue<std::list<ObjectGuid> >("nearest friendly players")->Get();
     for (auto& guid : nearGuids)
@@ -236,7 +241,12 @@ bool GuildManageNearbyAction::isUseful()
         return false;
 
     Guild* guild = sGuildMgr.GetGuildById(bot->GetGuildId());
+    if (!guild)
+        return false;
+
     MemberSlot* botMember = guild->GetMemberSlot(bot->GetObjectGuid());
+    if (!botMember)
+        return false;
 
     return  guild->HasRankRight(botMember->RankId, GR_RIGHT_DEMOTE) || guild->HasRankRight(botMember->RankId, GR_RIGHT_PROMOTE) || guild->HasRankRight(botMember->RankId, GR_RIGHT_INVITE);
 }
@@ -256,7 +266,9 @@ bool GuildLeaveAction::Execute(Event& event)
     }
 
     Guild* guild = sGuildMgr.GetGuildById(bot->GetGuildId()); 
-    
+    if (!guild)
+        return false;
+
     if (guild->GetMemberSize() > sPlayerbotAIConfig.guildMaxBotLimit)
     {
         std::map<std::string, std::string> placeholders;

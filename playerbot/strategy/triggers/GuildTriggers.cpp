@@ -18,6 +18,9 @@ bool LeaveLargeGuildTrigger::IsActive()
 
 	Guild* guild = sGuildMgr.GetGuildById(bot->GetGuildId());
 
+	if (!guild)
+		return false;
+
 	if (guild->GetMemberSize() >= 1000) //Try to prevent guild overflow.
 		return true;
 

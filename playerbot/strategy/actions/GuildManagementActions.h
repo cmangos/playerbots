@@ -16,9 +16,15 @@ namespace ai
         virtual void SendPacket(WorldPacket data, Event event) {};
         virtual void SendPacket(WorldPacket data) { Event event = Event();  SendPacket(data, event); };
         virtual Player* GetPlayer(Event event);
+        virtual Guild* BotGuild() { return bot->GetGuildId() ? sGuildMgr.GetGuildById(bot->GetGuildId()) : nullptr; }
         virtual bool PlayerIsValid(Player* member) { return !member->GetGuildId(); };
-        virtual uint8 GetRankId(Player* member) { return sGuildMgr.GetGuildById(member->GetGuildId())->GetMemberSlot(member->GetObjectGuid())->RankId; }
-        virtual bool GuildIsFull(uint32 GuildId) { Guild* guild = sGuildMgr.GetGuildById(GuildId); return  guild->GetMemberSize() >= 1000; }
+        virtual uint8 GetRankId(Player* member)
+        {
+            Guild* guild = member->GetGuildId() ? sGuildMgr.GetGuildById(member->GetGuildId()) : nullptr;
+            MemberSlot* slot = guild ? guild->GetMemberSlot(member->GetObjectGuid()) : nullptr;
+            return slot ? slot->RankId : 255;
+        }
+        virtual bool GuildIsFull(uint32 GuildId) { Guild* guild = sGuildMgr.GetGuildById(GuildId); return guild && guild->GetMemberSize() >= 1000; }
 
         uint16 opcode;
     };
@@ -27,7 +33,7 @@ namespace ai
     {
     public:
         GuildInviteAction(PlayerbotAI* ai, std::string name = "guild invite", uint16 opcode = CMSG_GUILD_INVITE) : GuidManageAction(ai, name, opcode) {}
-        virtual bool isUseful() override { return bot->GetGuildId() && sGuildMgr.GetGuildById(bot->GetGuildId())->HasRankRight(bot->GetRank(), GR_RIGHT_INVITE) && !GuildIsFull(bot->GetGuildId()); }
+        virtual bool isUseful() override { Guild* guild = BotGuild(); return guild && guild->HasRankRight(bot->GetRank(), GR_RIGHT_INVITE) && !GuildIsFull(bot->GetGuildId()); }
     
     protected:
         virtual void SendPacket(WorldPacket data, Event event) override { bot->GetSession()->HandleGuildInviteOpcode(data); };
@@ -43,14 +49,14 @@ namespace ai
     protected:
         virtual WorldPacket GetPacket(Player* player) override { WorldPacket data(Opcodes(opcode), 8); data << bot->GetName(); return data; }
         virtual void SendPacket(WorldPacket data, Event event) override { if(GetPlayer(event)) GetPlayer(event)->GetSession()->HandleGuildInviteOpcode(data); };
-        virtual bool PlayerIsValid(Player* member) override { return !bot->GetGuildId() && member->GetGuildId() && sGuildMgr.GetGuildById(member->GetGuildId())->HasRankRight(member->GetRank(), GR_RIGHT_INVITE) && !GuildIsFull(member->GetGuildId()); };
+        virtual bool PlayerIsValid(Player* member) override { Guild* guild = member->GetGuildId() ? sGuildMgr.GetGuildById(member->GetGuildId()) : nullptr; return !bot->GetGuildId() && guild && guild->HasRankRight(member->GetRank(), GR_RIGHT_INVITE) && !GuildIsFull(member->GetGuildId()); };
     };
 
     class GuildPromoteAction : public GuidManageAction 
     {
     public:
         GuildPromoteAction(PlayerbotAI* ai, std::string name = "guild promote", uint16 opcode = CMSG_GUILD_PROMOTE) : GuidManageAction(ai, name, opcode) {}
-        virtual bool isUseful() override { return bot->GetGuildId() && sGuildMgr.GetGuildById(bot->GetGuildId())->HasRankRight(bot->GetRank(), GR_RIGHT_PROMOTE); }
+        virtual bool isUseful() override { Guild* guild = BotGuild(); return guild && guild->HasRankRight(bot->GetRank(), GR_RIGHT_PROMOTE); }
     
     protected:
         virtual void SendPacket(WorldPacket data, Event event) override { bot->GetSession()->HandleGuildPromoteOpcode(data); };
@@ -61,7 +67,7 @@ namespace ai
     {
     public:
         GuildDemoteAction(PlayerbotAI* ai, std::string name = "guild demote", uint16 opcode = CMSG_GUILD_DEMOTE) : GuidManageAction(ai, name, opcode) {}
-        virtual bool isUseful() override { return bot->GetGuildId() && sGuildMgr.GetGuildById(bot->GetGuildId())->HasRankRight(bot->GetRank(), GR_RIGHT_DEMOTE); }
+        virtual bool isUseful() override { Guild* guild = BotGuild(); return guild && guild->HasRankRight(bot->GetRank(), GR_RIGHT_DEMOTE); }
     
     protected:
         virtual void SendPacket(WorldPacket data, Event event) override { bot->GetSession()->HandleGuildDemoteOpcode(data); };
@@ -72,7 +78,7 @@ namespace ai
     {
     public:
         GuildLeaderAction(PlayerbotAI* ai, std::string name = "guild leader", uint16 opcode = CMSG_GUILD_LEADER) : GuidManageAction(ai, name, opcode) {}
-        virtual bool isUseful() override { return bot->GetGuildId() && sGuildMgr.GetGuildById(bot->GetGuildId())->GetLeaderGuid() == bot->GetObjectGuid(); }
+        virtual bool isUseful() override { Guild* guild = BotGuild(); return guild && guild->GetLeaderGuid() == bot->GetObjectGuid(); }
     
     protected:
         virtual void SendPacket(WorldPacket data, Event event) override { bot->GetSession()->HandleGuildLeaderOpcode(data); };
@@ -83,7 +89,7 @@ namespace ai
     {
     public:
         GuildRemoveAction(PlayerbotAI* ai, std::string name = "guild remove", uint16 opcode = CMSG_GUILD_REMOVE) : GuidManageAction(ai, name, opcode) {}
-        virtual bool isUseful() override { return bot->GetGuildId() && sGuildMgr.GetGuildById(bot->GetGuildId())->HasRankRight(bot->GetRank(), GR_RIGHT_REMOVE); }
+        virtual bool isUseful() override { Guild* guild = BotGuild(); return guild && guild->HasRankRight(bot->GetRank(), GR_RIGHT_REMOVE); }
     
     protected:
         virtual void SendPacket(WorldPacket data, Event event) override { bot->GetSession()->HandleGuildRemoveOpcode(data); };

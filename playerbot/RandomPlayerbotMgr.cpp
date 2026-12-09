@@ -5593,9 +5593,14 @@ std::list<std::string> RandomPlayerbotMgr::HandleConsoleGrid(std::string param)
             uint32 gy = startY + (i / 8);
             if (gx >= MAX_NUMBER_OF_GRIDS || gy >= MAX_NUMBER_OF_GRIDS)
                 break;
-            if (!map->IsLoaded(GridWatchWorld(gx), GridWatchWorld(gy)))
+
+            float wx = GridWatchWorld(gx);
+            float wy = GridWatchWorld(gy);
+            if (!map->IsLoaded(wx, wy))
                 continue;
-            if (map->UnloadGrid(gx, gy, false))
+
+            Cell cell(MaNGOS::ComputeCellPair(wx, wy));
+            if (map->UnloadGrid(cell.GridX(), cell.GridY(), false))
                 ++unloaded;
         }
         messages.push_back("grid unload: unloaded " + std::to_string(unloaded));

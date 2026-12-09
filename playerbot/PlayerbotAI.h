@@ -740,6 +740,8 @@ public:
     void LogKillEvents();
     uint32 GetProgressKills() const { return progressKills; }
     uint32 GetKillCount(uint32 window) const;
+    bool IsStuckRearmed(const std::string& check) const;
+    void MarkStuckRearmed(const std::string& check);
     
     void SetActionDuration(const Action* action);
     void SetActionDuration(uint32 duration);
@@ -803,6 +805,7 @@ protected:
     uint32 stuckDroppedTime = 0;
     uint32 progressKills = 0;
     std::map<uint32, time_t> progressKillRegistry;
+    std::map<std::string, time_t> stuckRearm;
     std::deque<time_t> killTimes;
     AiObjectContext* aiObjectContext;
     Engine* currentEngine;

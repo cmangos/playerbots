@@ -53,6 +53,15 @@ bool UnstuckAction::Execute(Event& event)
     Player* bot = ai->GetBot();
     Player* master = ai->GetMaster();
 
+    for (const char* check : { "move stuck", "move long stuck", "combat stuck", "combat long stuck" })
+    {
+        if (source.find(check) != std::string::npos)
+        {
+            ai->MarkStuckRearmed(check);
+            break;
+        }
+    }
+
     if (sPlayerbotAIConfig.hasLog("bot_events.csv"))
         sPlayerbotAIConfig.logEvent(ai, "Unstuck", source.empty() ? "none" : source, StuckInputs(ai));
 

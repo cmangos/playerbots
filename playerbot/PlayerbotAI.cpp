@@ -1557,6 +1557,23 @@ uint32 PlayerbotAI::GetKillCount(uint32 window) const
     return count;
 }
 
+bool PlayerbotAI::IsStuckRearmed(const std::string& check) const
+{
+    if (!sPlayerbotAIConfig.stuckRearmSec)
+        return false;
+
+    auto it = stuckRearm.find(check);
+    if (it == stuckRearm.end())
+        return false;
+
+    return time(0) - it->second < (time_t)sPlayerbotAIConfig.stuckRearmSec;
+}
+
+void PlayerbotAI::MarkStuckRearmed(const std::string& check)
+{
+    stuckRearm[check] = time(0);
+}
+
 void PlayerbotAI::UpdateAIInternal(uint32 elapsed, bool minimal)
 {
     if (bot->IsBeingTeleported() || !bot->IsInWorld())

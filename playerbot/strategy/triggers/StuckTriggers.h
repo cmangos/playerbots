@@ -19,12 +19,27 @@ namespace ai
         return str;
     }
 
-    class MoveStuckTrigger : public Trigger
+    class StuckRearmTrigger : public Trigger
     {
     public:
-        MoveStuckTrigger(PlayerbotAI* ai) : Trigger(ai, "move stuck", 5) {}
+        StuckRearmTrigger(PlayerbotAI* ai, const std::string& name) : Trigger(ai, name, 5) {}
 
         virtual bool IsActive() override
+        {
+            return !ai->IsStuckRearmed(getName()) && IsStuck();
+        }
+
+    protected:
+        virtual bool IsStuck() = 0;
+    };
+
+    class MoveStuckTrigger : public StuckRearmTrigger
+    {
+    public:
+        MoveStuckTrigger(PlayerbotAI* ai) : StuckRearmTrigger(ai, "move stuck") {}
+
+    protected:
+        virtual bool IsStuck() override
         {
             if (ai->HasActivePlayerMaster())
                 return false;
@@ -66,12 +81,13 @@ namespace ai
         }
     };
 
-    class MoveLongStuckTrigger : public Trigger
+    class MoveLongStuckTrigger : public StuckRearmTrigger
     {
     public:
-        MoveLongStuckTrigger(PlayerbotAI* ai) : Trigger(ai, "move long stuck", 5) {}
+        MoveLongStuckTrigger(PlayerbotAI* ai) : StuckRearmTrigger(ai, "move long stuck") {}
 
-        virtual bool IsActive() override
+    protected:
+        virtual bool IsStuck() override
         {
             if (ai->HasActivePlayerMaster())
                 return false;
@@ -148,11 +164,13 @@ namespace ai
         }
     };
 
-    class CombatStuckTrigger : public Trigger
+    class CombatStuckTrigger : public StuckRearmTrigger
     {
     public:
-        CombatStuckTrigger(PlayerbotAI* ai) : Trigger(ai, "combat stuck", 5) {}
-        virtual bool IsActive() override
+        CombatStuckTrigger(PlayerbotAI* ai) : StuckRearmTrigger(ai, "combat stuck") {}
+
+    protected:
+        virtual bool IsStuck() override
         {
             if (ai->GetState() != BotState::BOT_STATE_COMBAT)
                 return false;
@@ -288,12 +306,13 @@ namespace ai
         }
     };
 
-    class CombatLongStuckTrigger : public Trigger
+    class CombatLongStuckTrigger : public StuckRearmTrigger
     {
     public:
-        CombatLongStuckTrigger(PlayerbotAI* ai) : Trigger(ai, "combat long stuck", 5) {}
+        CombatLongStuckTrigger(PlayerbotAI* ai) : StuckRearmTrigger(ai, "combat long stuck") {}
 
-        virtual bool IsActive() override
+    protected:
+        virtual bool IsStuck() override
         {
             if (ai->GetState() != BotState::BOT_STATE_COMBAT)
                 return false;

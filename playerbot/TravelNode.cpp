@@ -817,23 +817,49 @@ void TravelNode::print(bool printFailed)
     }
 }
 
+bool TravelPath::cutTo(size_t index, bool including)
+{
+    if (index >= fullPath.size())
+        return false;
+
+    size_t cutIndex = including ? index + 1 : index;
+    if (cutIndex > fullPath.size())
+        cutIndex = fullPath.size();
+
+    auto cutIt = fullPath.begin() + cutIndex;
+
+    if (cutIt != fullPath.begin() && cutIt != fullPath.end())
+        if (std::prev(cutIt)->type == PathNodeType::NODE_FLIGHTPATH)
+            MANGOS_ASSERT(cutIt->type != PathNodeType::NODE_FLIGHTPATH || cutIt->entry != std::prev(cutIt)->entry);
+
+    fullPath.erase(fullPath.begin(), cutIt);
+    return true;
+}
+
 bool TravelPath::cutTo(PathNodePoint point, bool including)
 {
     auto it = std::find(fullPath.begin(), fullPath.end(), point);
 
-    if (it != fullPath.end())
+    if (it == fullPath.end())
+        return false;
+
+    return cutTo(it - fullPath.begin(), including);
+}
+
+bool TravelPath::findRideNode(size_t from, size_t& index, bool leadingTransportOnly)
+{
+    for (size_t i = from; i < fullPath.size(); i++)
     {
-        auto cutIt = including ? std::next(it) : it;
+        if (leadingTransportOnly && fullPath[i].type != PathNodeType::NODE_TRANSPORT)
+            return false;
 
-        if (cutIt != fullPath.begin())
-            if (std::prev(cutIt)->type == PathNodeType::NODE_FLIGHTPATH)
-                MANGOS_ASSERT(cutIt->type != PathNodeType::NODE_FLIGHTPATH || cutIt->entry != std::prev(cutIt)->entry);
-                
-
-        fullPath.erase(fullPath.begin(), cutIt);
-        return true;
+        if (fullPath[i].type == PathNodeType::NODE_TRANSPORT && fullPath[i].entry)
+        {
+            index = i;
+            return true;
+        }
     }
-    
+
     return false;
 }
 
@@ -1144,40 +1170,40 @@ bool TravelPath::UpcommingSpecialMovement(WorldPosition startPos, float maxDist,
     //Walk on / teleport to transport.
     if (TransportMode(ai) < 2 && startP->type == PathNodeType::NODE_TRANSPORT)
     {
+        const size_t startIndex = startP - fullPath.begin();
+        const size_t prevIndex = prevP - fullPath.begin();
+
         uint32 entry = startP->entry;
         if (!entry) //Started on a dock connector: the ride is the first node with a real entry.
         {
-            for (auto p = startP; p != fullPath.end() && p->type == PathNodeType::NODE_TRANSPORT; p++)
-            {
-                if (p->entry)
-                {
-                    entry = p->entry;
-                    break;
-                }
-            }
+            size_t rideIndex = 0;
+            if (findRideNode(startIndex, rideIndex, true))
+                entry = fullPath[rideIndex].entry;
         }
 
         if (!onTransport) 
         {
-            cutTo(*prevP, false); //Previous point = dock, startP = where transport will stop.
+            cutTo(prevIndex, false); //Previous point = dock, startP = where transport will stop.
             return true;
         }
 
-        for (auto p = startP; p != fullPath.end(); p++) //Move along the transport path to the end of the boat ride.
+        size_t lastRideIndex = startIndex;
+
+        for (size_t i = startIndex; i < fullPath.size(); i++) //Move along the transport path to the end of the boat ride.
         {
-            if (p != startP && p->type == PathNodeType::NODE_TRANSPORT && !p->entry)
+            if (i != startIndex && fullPath[i].type == PathNodeType::NODE_TRANSPORT && !fullPath[i].entry)
             {
                 // makeDockNode's connector starts at the boat stop and ends on shore.
-                cutTo(*p, false);
+                cutTo(i, false);
                 return true;
             }
-            if (p->type != PathNodeType::NODE_TRANSPORT || (p->entry && p->entry != entry))
+            if (fullPath[i].type != PathNodeType::NODE_TRANSPORT || (fullPath[i].entry && fullPath[i].entry != entry))
             {
-                cutTo(*prevP, false); //Keep the last transport stop followed by the destination dock.
+                cutTo(lastRideIndex, false); //Keep the last transport stop followed by the destination dock.
                 return true;
             }
 
-            prevP = p; //Last node of the ride seen so far; the cut above keeps it.
+            lastRideIndex = i; //Last node of the ride seen so far; the cut above keeps it.
         }
     }
         

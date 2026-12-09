@@ -293,6 +293,8 @@ namespace ai
 
         bool empty() { return fullPath.empty(); }
         bool cutTo(PathNodePoint point, bool including);
+        bool cutTo(size_t index, bool including);
+        bool findRideNode(size_t from, size_t& index, bool leadingTransportOnly);
 
 
         std::vector<PathNodePoint>& getPath() { return fullPath; }

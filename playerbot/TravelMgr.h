@@ -166,7 +166,7 @@ namespace ai
 		virtual std::string GetShortName() const override { return "idle"; };
 	};
 
-	class TemporaryTravelDestination : public TravelDestination
+	class TemporaryTravelDestination : public TravelDestination, public std::enable_shared_from_this<TemporaryTravelDestination>
     {
     public:
         TemporaryTravelDestination(WorldPosition destination, int32 destEntry = 0) : TravelDestination(), destination(destination), entry(destEntry) {};
@@ -432,6 +432,7 @@ namespace ai
 		TravelDestination* tDestination = nullptr;
 		std::vector<std::string> travelConditions = {};
 		WorldPosition* wPosition = nullptr;
+		std::shared_ptr<TemporaryTravelDestination> ownedDestination; //Shared with every target that copied it.
 		GuidPosition groupMember;
 		uint32 relevance = 0;
 	};

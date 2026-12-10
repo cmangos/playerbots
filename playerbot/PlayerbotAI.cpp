@@ -2140,6 +2140,26 @@ void PlayerbotAI::HandleBotOutgoingPacket(const WorldPacket& packet)
 		SpellInterrupted(spellId);
 		return;
 	}
+    case MSG_CHANNEL_UPDATE:
+    {
+        WorldPacket p(packet);
+        p.rpos(0);
+#ifndef MANGOSBOT_ZERO
+        ObjectGuid casterGuid;
+        p >> casterGuid.ReadAsPacked();
+        if (casterGuid != bot->GetObjectGuid())
+            return;
+#endif
+
+        uint32 timeLeft;
+        p >> timeLeft;
+        // an interrupted channel only ends with MSG_CHANNEL_UPDATE 0, before its time is up
+        if (!timeLeft)
+            if (Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+                if (channel->GetCastedTime())
+                    SpellInterrupted(channel->m_spellInfo->Id);
+        return;
+    }
 	case SMSG_SPELL_DELAYED:
 	{
 		WorldPacket p(packet);

@@ -598,6 +598,15 @@ bool UseAction::UseItemInternal(Player* requester, uint32 itemId, Unit* unit, Ga
             }
         }
 
+        if (!validTarget && gameObject && gameObject->IsSpawned() &&
+            (spellInfo->EffectImplicitTargetA[0] == TARGET_GAMEOBJECT ||
+             spellInfo->EffectImplicitTargetA[0] == TARGET_GAMEOBJECT_SCRIPT_NEAR_CASTER))
+        {
+            gameObjectTarget = gameObject;
+            targets.setGOTarget(gameObject);
+            validTarget = true;
+        }
+
         if (spellTargets & TARGET_FLAG_ITEM && !validTarget)
         {
             if (item)
@@ -1023,11 +1032,13 @@ bool UseQuestItemAction::isUseful()
 
 bool UseQuestItemAction::Execute(Event& event)
 {
-    Unit* target = nullptr;
-    Item* item = CanUseItemOn::GetScriptTargetUse(ai, target);
+    CanUseItemOn::ItemUse use = CanUseItemOn::GetQuestItemUse(ai);
 
-    if (!item || !target)
+    if (!use.item)
         return false;
+
+    ObjectGuid targetGuid = use.unit ? use.unit->GetObjectGuid() :
+        (use.gameObject ? use.gameObject->GetObjectGuid() : bot->GetObjectGuid());
 
     Value<std::map<ObjectGuid, time_t>>* usedValue = context->GetValue<std::map<ObjectGuid, time_t>>("quest item used targets");
     std::map<ObjectGuid, time_t> usedTargets = usedValue->Get();
@@ -1041,7 +1052,7 @@ bool UseQuestItemAction::Execute(Event& event)
             ++used;
     }
 
-    usedTargets[target->GetObjectGuid()] = now + 20;
+    usedTargets[targetGuid] = now + 20;
     usedValue->Set(usedTargets);
 
     if (bot->IsMoving())
@@ -1050,7 +1061,17 @@ bool UseQuestItemAction::Execute(Event& event)
     if (bot->IsMounted())
         ai->Unmount();
 
-    if (!UseItem(nullptr, item->GetProto()->ItemId, target))
+    uint32 itemId = use.item->GetProto()->ItemId;
+    bool cast = false;
+
+    if (use.unit)
+        cast = UseItem(nullptr, itemId, use.unit);
+    else if (use.gameObject)
+        cast = UseItem(nullptr, itemId, use.gameObject);
+    else
+        cast = UseItem(nullptr, itemId, static_cast<Unit*>(bot));
+
+    if (!cast)
         return false;
 
     SetDuration(GetDuration() + 2000);

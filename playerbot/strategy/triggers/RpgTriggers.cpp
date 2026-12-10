@@ -621,8 +621,7 @@ bool RpgQuestUseTrigger::IsActive()
 
 bool QuestItemReadyTrigger::IsActive()
 {
-    Unit* target = nullptr;
-    return CanUseItemOn::GetScriptTargetUse(ai, target) != nullptr;
+    return CanUseItemOn::GetQuestItemUse(ai).item != nullptr;
 }
 
 bool RpgAIChatTrigger::IsActive()

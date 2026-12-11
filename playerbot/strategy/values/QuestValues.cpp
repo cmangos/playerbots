@@ -11,8 +11,47 @@
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
+#include "playerbot/LockAlternative.h"
 
 using namespace ai;
+
+std::vector<uint32> NeedQuestObjectiveValue::GetObjectiveKeys(Quest const* quest, uint32 objective)
+{
+    std::vector<uint32> keys;
+    if (!quest || objective >= QUEST_OBJECTIVES_COUNT || quest->ReqCreatureOrGOId[objective] >= 0)
+        return keys;
+    GameObjectInfo const* info = sObjectMgr.GetGameObjectInfo(-quest->ReqCreatureOrGOId[objective]);
+    LockEntry const* lock = info ? sLockStore.LookupEntry(info->GetLockId()) : nullptr;
+    if (!lock)
+        return keys;
+    for (uint32 i = 0; i < MAX_LOCK_CASE; ++i)
+        if (lock->Type[i] == LOCK_KEY_ITEM && lock->Index[i])
+            for (uint32 j = 0; j < QUEST_SOURCE_ITEM_IDS_COUNT; ++j)
+                if (quest->ReqSourceId[j] == lock->Index[i])
+                {
+                    keys.push_back(lock->Index[i]);
+                    break;
+                }
+    return keys;
+}
+
+bool NeedQuestObjectiveValue::CanOpenObjective(Player* bot, Quest const* quest, uint32 objective)
+{
+    if (GetObjectiveKeys(quest, objective).empty())
+        return true; // Leave unrelated quest interactions unchanged.
+    GameObjectInfo const* info = sObjectMgr.GetGameObjectInfo(-quest->ReqCreatureOrGOId[objective]);
+    LockEntry const* lock = sLockStore.LookupEntry(info->GetLockId());
+    return SelectLockAlternative(*lock, LOCK_KEY_ITEM, LOCK_KEY_SKILL,
+        [bot](uint32 item) { return bot->HasItemCount(item, 1, false); },
+        [bot](uint32 type, uint32 required)
+        {
+            SkillType skill = SkillByLockType(LockType(type));
+            return skill != SKILL_NONE && skill != SKILL_FISHING &&
+                bot->GetSkillValue(skill) >= std::max(uint32(1), required) &&
+                (skill != SKILL_MINING || bot->HasItemCount(2901, 1)) &&
+                (skill != SKILL_SKINNING || bot->HasItemCount(7005, 1));
+        }) >= 0;
+}
 
 
 //What kind of a relation does this entry have with this quest.
@@ -49,6 +88,12 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 			//Kill objective
 			if (quest->ReqCreatureOrGOId[objective])
 				rMap[quest->ReqCreatureOrGOId[objective]][questId] |= relationFlag;
+
+            // A locked objective can require an item that is not a delivery
+            // objective. Match the lock to ReqSourceId, not array positions.
+            for (uint32 key : NeedQuestObjectiveValue::GetObjectiveKeys(quest, objective))
+                for (int32 source : GAI_VALUE2(std::list<int32>, "item drop list", key))
+                    rMap[source][questId] |= relationFlag;
 
 			//Loot objective
 			if (quest->ReqItemId[objective])
@@ -363,6 +408,10 @@ std::list<GuidPosition> ActiveQuestObjectivesValue::Calculate()
 
 			for (auto& entry : qt->second)
 			{
+
+                if (!NeedQuestObjectiveValue::GetObjectiveKeys(quest, objective).empty() &&
+                    !NeedQuestObjectiveValue::IsNeeded(ai, questId, objective, entry.first))
+                    continue;
 				for (auto& guidp : entry.second)
 				{
 					if (guidp.isDead(bot->GetInstanceId()))
@@ -396,7 +445,21 @@ bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 o
 	uint32 reqCount = quest->ReqCreatureOrGOCount[objective];
 
 	if (reqEntry != 0 && entry == reqEntry && reqCount != 0 && questStatus.m_creatureOrGOcount[objective] < reqCount)
-		return true;
+        return CanOpenObjective(ai->GetBot(), quest, objective);
+
+    if (reqCount && questStatus.m_creatureOrGOcount[objective] < reqCount &&
+        !CanOpenObjective(ai->GetBot(), quest, objective))
+    {
+        for (uint32 key : GetObjectiveKeys(quest, objective))
+        {
+            // Native quest eligibility includes unique limits and raid rules.
+            if (!ai->GetBot()->HasQuestForItem(key))
+                continue;
+            std::list<int32> drops = GAI_VALUE2(std::list<int32>, "item drop list", key);
+            if (std::find(drops.begin(), drops.end(), entry) != drops.end())
+                return true;
+        }
+    }
 
 	uint32 itemReq = quest->ReqItemCount[objective];
 	uint32 itemHas = questStatus.m_itemcount[objective];

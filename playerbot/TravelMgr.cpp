@@ -7,6 +7,7 @@
 
 #include "playerbot/strategy/values/SharedValueContext.h"
 #include "playerbot/strategy/values/TravelValues.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "MotionGenerators/PathFinder.h"
 #include "TravelNode.h"
 #include "PlayerbotAI.h"
@@ -327,6 +328,12 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     AiObjectContext* context = ai->GetAiObjectContext();
 
     if (!IsPossible(info))
+        return false;
+
+    // Visit the legitimate key source first, then the locked quest object.
+    // Completed objectives must not keep either destination active.
+    if (!NeedQuestObjectiveValue::GetObjectiveKeys(GetQuestTemplate(), GetObjective()).empty() &&
+        !NeedQuestObjectiveValue::IsNeeded(ai, GetQuestId(), GetObjective(), GetEntry()))
         return false;
 
     bool forceThisQuest = info.HasFocusQuest();

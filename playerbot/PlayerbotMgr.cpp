@@ -626,6 +626,12 @@ std::string PlayerbotHolder::ProcessBotCommand(std::string cmd, ObjectGuid guid,
     auto it = m_botCommandHandlers.find(cmd);
     if (it != m_botCommandHandlers.end())
     {
+        bool botOfflineOk = it->second == &PlayerbotHolder::HandleBotAddLogin || it->second == &PlayerbotHolder::HandleBotAlways ||
+            it->second == &PlayerbotHolder::HandleBotDelete || it->second == &PlayerbotHolder::HandleBotRemoveLogout;
+
+        if (!bot && !botOfflineOk)
+            return "Bot is offline, add it with '.bot add <name>' first";
+
         std::string realParam;
         
         if (!subType.empty())
@@ -2905,9 +2911,7 @@ std::string PlayerbotHolder::HandleBotGear(Player* bot, Player* master, const st
 
 std::string PlayerbotHolder::HandleBotTrainLearn(Player* bot, Player* master, const std::string param)
 {
-#ifndef MANGOSBOT_ONE
     bot->learnClassLevelSpells();
-#endif
     return "class level spells learned";
 }
 

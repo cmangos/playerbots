@@ -59,6 +59,26 @@ namespace ai
         }
     };
 
+    // Baron Geddon: Inferno pulses fire around him for 8 s, so everyone near him (tank included) moves out; a bot
+    // with Living Bomb runs away from the raid before it explodes (fire damage to everyone close to it).
+    // Adapted from the mod-playerbots (AzerothCore) Molten Core strategy, GPL v2 or later.
+    class GeddonInfernoTrigger : public Trigger
+    {
+    public:
+        GeddonInfernoTrigger(PlayerbotAI* ai) : Trigger(ai, "geddon inferno", 1) {}
+        bool IsActive() override;
+    };
+
+    class LivingBombTrigger : public Trigger
+    {
+    public:
+        LivingBombTrigger(PlayerbotAI* ai) : Trigger(ai, "living bomb", 1) {}
+        bool IsActive() override;
+    };
+
+    // the first living creature of this entry within range of the bot, or nullptr
+    Creature* FindAliveCreature(Player* bot, uint32 entry, float range);
+
     class MCRuneCloseTrigger : public ValueTrigger
     {
     public:

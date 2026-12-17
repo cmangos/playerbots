@@ -2,14 +2,60 @@
 #include "playerbot/playerbot.h"
 #include "MoltenCoreDungeonStrategies.h"
 #include "DungeonMultipliers.h"
+#include "playerbot/strategy/actions/MoltenCoreDungeonActions.h"
+#include "playerbot/strategy/actions/ReachTargetActions.h"
+#include "playerbot/strategy/triggers/MoltenCoreDungeonTriggers.h"
 
 using namespace ai;
+
+namespace
+{
+    // Baron Geddon (adapted from mod-playerbots, AzerothCore, GPL v2 or later): while Inferno burns around him, and
+    // while a bot carries Living Bomb, every movement except running away and every "walk to target to cast" is
+    // blocked, so bots do not walk straight back into the fire / back into the raid.
+    class GeddonMovementMultiplier : public Multiplier
+    {
+    public:
+        GeddonMovementMultiplier(PlayerbotAI* ai) : Multiplier(ai, "geddon movement") {}
+
+        float GetValue(ai::Action* action) override
+        {
+            bool restricted = bot->HasAura(20475);   // Living Bomb (also after Geddon died)
+            if (!restricted)
+            {
+                Creature* boss = FindAliveCreature(bot, 12056, 60.0f);
+                restricted = boss && boss->HasAura(19695);   // Inferno
+            }
+            if (!restricted)
+                return 1.0f;
+
+            if (dynamic_cast<MoveAwayFromGeddonAction*>(action) || dynamic_cast<MoveAwayFromRaidAction*>(action))
+                return 1.0f;
+            if (dynamic_cast<MovementAction*>(action) || dynamic_cast<CastReachTargetSpellAction*>(action))
+                return 0.0f;
+            return 1.0f;
+        }
+    };
+}
+
+void MoltenCoreDungeonStrategy::InitCombatMultipliers(std::list<Multiplier*>& multipliers)
+{
+    multipliers.push_back(new GeddonMovementMultiplier(ai));
+}
 
 void MoltenCoreDungeonStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     triggers.push_back(new TriggerNode(
         "start magmadar fight",
         NextAction::array(0, new NextAction("enable magmadar fight strategy", 100.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "geddon inferno",
+        NextAction::array(0, new NextAction("move away from geddon", 100.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "living bomb",
+        NextAction::array(0, new NextAction("move away from raid", 101.0f), NULL)));
 }
 
 void MoltenCoreDungeonStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)

@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "RpgTriggers.h"
+#include "playerbot/LootObjectStack.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/strategy/actions/GuildCreateActions.h"
 #include "Social/SocialMgr.h"
@@ -607,6 +608,10 @@ bool RpgQuestUseTrigger::IsActive()
 
     if (RpgUseTrigger::IsActive())
     {
+        if (guidP.IsGameObject() && guidP.GetGameObjectInfo()->GetLockId() &&
+            AI_VALUE2(bool, "need for quest", std::to_string(-int32(guidP.GetEntry()))))
+            return LootObject(bot, guidP).IsLootPossible(bot);
+
         switch (guidP.GetEntry())
         {
         case 190767: return AI_VALUE2(bool, "need quest objective", "12701"); //Only when we need "Inconspicuous mine car"

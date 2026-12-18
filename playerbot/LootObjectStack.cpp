@@ -3,6 +3,7 @@
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/values/SharedValueContext.h"
+#include "playerbot/LockAlternative.h"
 
 using namespace ai;
 
@@ -149,6 +150,31 @@ void LootObject::Refresh(Player* bot, ObjectGuid guid, bool debug)
         {
             if (debug)
                 ai->TellDebug(ai->GetMaster(), "Go has no lockid.", "debug loot");
+            return;
+        }
+
+        // A key and lockpicking in the same record are alternatives, not
+        // cumulative requirements. Keep only the route this bot can use.
+        int alternative = SelectLockAlternative(*lockInfo, LOCK_KEY_ITEM, LOCK_KEY_SKILL,
+            [bot](uint32 item) { return bot->HasItemCount(item, 1, false); },
+            [bot, ai](uint32 type, uint32 required)
+            {
+                SkillType skill = SkillByLockType(LockType(type));
+                return skill != SKILL_NONE && skill != SKILL_FISHING &&
+                    ai->HasSkill(skill) && bot->GetSkillValue(skill) >= std::max(uint32(1), required) &&
+                    (skill != SKILL_MINING || bot->HasItemCount(2901, 1)) &&
+                    (skill != SKILL_SKINNING || bot->HasItemCount(7005, 1));
+            });
+        if (alternative >= 0)
+        {
+            if (lockInfo->Type[alternative] == LOCK_KEY_ITEM)
+                reqItem = lockInfo->Index[alternative];
+            else
+            {
+                skillId = SkillByLockType(LockType(lockInfo->Index[alternative]));
+                reqSkillValue = std::max(uint32(1), lockInfo->Skill[alternative]);
+            }
+            this->guid = guid;
             return;
         }
 

@@ -97,7 +97,17 @@ GameObject* GuidPosition::GetGameObject(uint32 instanceId) const
     if (!getMap(instanceId))
         return nullptr;
 
-    return getMap(instanceId)->GetGameObject(*this);
+    Map* map = getMap(instanceId);
+    if (GameObject* go = map->GetGameObject(*this))
+        return go;
+
+    // Travel stores database spawn GUIDs, while nearby objects expose their
+    // runtime GUIDs. The core provides a separate database-spawn lookup.
+    if (GameObject* go = map->GetGameObject(GetCounter()))
+        if (!GetEntry() || go->GetEntry() == GetEntry())
+            return go;
+
+    return nullptr;
 }
 
 Player* GuidPosition::GetPlayer() const

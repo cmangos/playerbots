@@ -106,8 +106,17 @@ void WorldPosition::set(const ObjectGuid& guid, const uint32 mapId, const uint32
     }
     case HIGHGUID_GAMEOBJECT:
     {
+        // Dynamic spawns have runtime counters distinct from their database
+        // spawn IDs. Resolve a loaded object before the static spawn fallback.
+        if (Map* map = sMapMgr.FindMap(mapId, instanceId))
+            if (GameObject* go = map->GetGameObject(guid))
+            {
+                set(go);
+                return;
+            }
+
         GameObjectDataPair const* gpair = sObjectMgr.GetGODataPair(guid.GetCounter());
-        if (gpair)
+        if (gpair && (!guid.GetEntry() || gpair->second.id == guid.GetEntry()))
         {
             set(gpair);
             return;

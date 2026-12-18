@@ -41,6 +41,21 @@ namespace ai
         MagmadarMoveAwayAction(PlayerbotAI* ai) : MoveAwayFromCreature(ai, "move away from magmadar", 11982, 31.0f) {}
     };
 
+    class MoveAwayFromGeddonAction : public MoveAwayFromCreature
+    {
+    public:
+        // run out of Inferno range, towards the healers
+        MoveAwayFromGeddonAction(PlayerbotAI* ai) : MoveAwayFromCreature(ai, "move away from geddon", 12056, 20.0f, false, true) {}
+    };
+
+    class MoveAwayFromRaidAction : public MovementAction
+    {
+    public:
+        MoveAwayFromRaidAction(PlayerbotAI* ai) : MovementAction(ai, "move away from raid") {}
+        bool Execute(Event& event) override;
+        bool isPossible() override { return MovementAction::isPossible() && ai->CanMove(); }
+    };
+
     class MoveToMCRuneAction : public MoveToAction
     {
     public:

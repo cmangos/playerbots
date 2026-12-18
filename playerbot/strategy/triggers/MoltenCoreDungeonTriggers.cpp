@@ -25,7 +25,7 @@ bool GeddonInfernoTrigger::IsActive()
     return boss && boss->HasAura(19695) && bot->GetDistance2d(boss->GetPositionX(), boss->GetPositionY()) < 20.0f;   // Inferno
 }
 
-bool LivingBombTrigger::IsActive()
+bool GeddonLivingBombTrigger::IsActive()
 {
     return bot->HasAura(20475);   // Living Bomb (also after Geddon died)
 }

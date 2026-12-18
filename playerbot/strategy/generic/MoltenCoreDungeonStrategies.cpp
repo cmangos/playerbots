@@ -54,7 +54,7 @@ void MoltenCoreDungeonStrategy::InitCombatTriggers(std::list<TriggerNode*>& trig
         NextAction::array(0, new NextAction("move away from geddon", 100.0f), NULL)));
 
     triggers.push_back(new TriggerNode(
-        "living bomb",
+        "geddon living bomb",
         NextAction::array(0, new NextAction("move away from raid", 101.0f), NULL)));
 }
 

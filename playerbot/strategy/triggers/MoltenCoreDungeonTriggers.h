@@ -69,10 +69,10 @@ namespace ai
         bool IsActive() override;
     };
 
-    class LivingBombTrigger : public Trigger
+    class GeddonLivingBombTrigger : public Trigger
     {
     public:
-        LivingBombTrigger(PlayerbotAI* ai) : Trigger(ai, "living bomb", 1) {}
+        GeddonLivingBombTrigger(PlayerbotAI* ai) : Trigger(ai, "geddon living bomb", 1) {}
         bool IsActive() override;
     };
 

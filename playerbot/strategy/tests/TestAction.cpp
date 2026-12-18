@@ -70,6 +70,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandPartyDespawnBot>());
     commands.push_back(std::make_unique<CommandPartyForm>());
     commands.push_back(std::make_unique<CommandPartySpawnGroup>());
+    commands.push_back(std::make_unique<CommandPartyRaid>());
     commands.push_back(std::make_unique<CommandFlowObserve>());
     commands.push_back(std::make_unique<CommandFlowMonitor>());
     commands.push_back(std::make_unique<CommandFlowWaitGroup>());
@@ -115,6 +116,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorCombatTankTargetLoose>());
     monitors.push_back(std::make_unique<MonitorCombatDeadMobs>());
     monitors.push_back(std::make_unique<MonitorCombatPartyXp>());
+    monitors.push_back(std::make_unique<MonitorCombatMobDistance>());
+    monitors.push_back(std::make_unique<MonitorCombatGroupDistance>());
     monitors.push_back(std::make_unique<MonitorCombatPartyWiped>());
     monitors.push_back(std::make_unique<MonitorStateFaction>());
     monitors.push_back(std::make_unique<MonitorStateGroupSize>());

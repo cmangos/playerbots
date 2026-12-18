@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "MonitorCombat.h"
+#include "playerbot/ServerFacade.h"
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
@@ -313,4 +314,79 @@ bool MonitorCombatPartyXp::IsConditionMet(const std::string& monitorStr, Player*
         return gained > threshold;
 
     return gained < threshold;
+}
+
+bool MonitorCombatMobDistance::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (!ctx.focusMobGuid || !bot->IsInWorld() || !bot->GetMap())
+        return false;
+
+    Creature* focus = bot->GetMap()->GetCreature(ctx.focusMobGuid);
+    if (!focus || !focus->IsInWorld())
+        return false;
+
+    std::string valueName;
+    std::string op;
+    std::string valueStr;
+    std::string parseMessage;
+    if (TryParseComparisonValue(monitorStr, valueName, op, valueStr, parseMessage, GetName()) != TestResult::PASS)
+        return false;
+
+    float threshold = 0.0f;
+    if (TryParseFloatStrict(valueStr, threshold, parseMessage, GetName()) != TestResult::PASS)
+        return false;
+
+    float dist = bot->GetDistance(focus);
+
+    if (op == ">")
+        return dist > threshold;
+
+    if (op == "<")
+        return dist < threshold;
+
+    return false;
+}
+
+bool MonitorCombatGroupDistance::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Group* group = bot->GetGroup();
+    if (!group || !bot->IsInWorld())
+        return false;
+
+    std::string valueName;
+    std::string op;
+    std::string valueStr;
+    std::string parseMessage;
+    if (TryParseComparisonValue(monitorStr, valueName, op, valueStr, parseMessage, GetName()) != TestResult::PASS)
+        return false;
+
+    float threshold = 0.0f;
+    if (TryParseFloatStrict(valueStr, threshold, parseMessage, GetName()) != TestResult::PASS)
+        return false;
+
+    float nearest = -1.0f;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->getSource();
+        if (!member || member == bot || !member->IsInWorld() || !sServerFacade.IsAlive(member))
+            continue;
+
+        if (member->GetMapId() != bot->GetMapId())
+            continue;
+
+        float dist = bot->GetDistance(member);
+        if (nearest < 0.0f || dist < nearest)
+            nearest = dist;
+    }
+
+    if (nearest < 0.0f)
+        return false;
+
+    if (op == ">")
+        return nearest > threshold;
+
+    if (op == "<")
+        return nearest < threshold;
+
+    return false;
 }

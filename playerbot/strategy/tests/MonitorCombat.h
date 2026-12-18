@@ -62,4 +62,18 @@ namespace ai
         bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
         std::string GetName() const override { return "party xp"; }
     };
+
+    class MonitorCombatMobDistance : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "mob distance"; }
+    };
+
+    class MonitorCombatGroupDistance : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "group distance"; }
+    };
 }

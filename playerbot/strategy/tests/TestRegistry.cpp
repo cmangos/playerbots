@@ -898,6 +898,7 @@ void TestRegistry::EnsureTestsRegistered()
     RegisterLabStayGuardTests();
     RegisterLabLootTests();
     RegisterTankTargetTests();
+    RegisterGeddonTests();
 
     sTestsRegistered = true;
     sTestsRegistering = false;

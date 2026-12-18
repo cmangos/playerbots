@@ -492,3 +492,55 @@ void TestRegistry::RegisterTankTargetTests()
         "observe"
     });
 }
+
+void TestRegistry::RegisterGeddonTests()
+{
+    RegisterNamedLocation("lab_mc_geddon_spot",
+        GuidPosition(ObjectGuid(), WorldPosition(409, 747.55f, -981.68f, -178.40f)));
+    RegisterNamedLocation("lab_mc_geddon_far",
+        GuidPosition(ObjectGuid(), WorldPosition(409, 787.55f, -981.68f, -178.40f)));
+
+    RegisterTest("lab_mc_geddon_inferno", {
+        "gm visible on",
+        "gm on",
+        "monitor not on map 409 => abort \"Bot left Molten Core\"",
+        "monitor bot dead => abort \"Bot died\"",
+        "monitor mob distance > 20 => pass \"Bot left Inferno range\"",
+        "monitor time > 120 => fail \"Bot stayed within Inferno range\"",
+        "require bot is level=60 class=warrior gear=best",
+        "nc -rpg,+stay",
+        "teleport lab_mc_geddon_spot",
+        "wait 5",
+        "clear mobs radius=200",
+        "nc -rpg,+stay",
+        "gm off",
+        "spawn mob 6788 dist=1 toward lab_mc_geddon_far aggro level=60",
+        "spawn mob 12056 dist=8 toward lab_mc_geddon_far level=60",
+        "stealth spell=19695",
+        "observe"
+    });
+
+    RegisterTest("lab_mc_geddon_living_bomb", {
+        "gm visible on",
+        "gm on",
+        "monitor not on map 409 => abort \"Bot left Molten Core\"",
+        "monitor bot dead => abort \"Bot died\"",
+        "monitor group distance > 18 => pass \"Bomb carrier left the raid\"",
+        "monitor time > 120 => fail \"Bomb carrier stayed within 18 yd of the raid\"",
+        "require bot is level=60 class=warrior gear=best",
+        "mgroup size=2 gear=best",
+        "wait group 2 180",
+        "raid",
+        "nc -rpg,+stay",
+        "teleport lab_mc_geddon_spot",
+        "teleport group expect=2",
+        "wait 5",
+        "clear mobs radius=200",
+        "nc -rpg,+stay",
+        "gm off",
+        "spawn mob 6788 dist=10 toward lab_mc_geddon_far aggro group level=60",
+        "spawn mob 6788 dist=12 toward lab_mc_geddon_far aggro level=60",
+        "stealth self spell=20475",
+        "observe"
+    });
+}

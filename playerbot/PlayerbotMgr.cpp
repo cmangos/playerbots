@@ -632,6 +632,10 @@ std::string PlayerbotHolder::ProcessBotCommand(std::string cmd, ObjectGuid guid,
         if (!bot && !botOfflineOk)
             return "Bot is offline, add it with '.bot add <name>' first";
 
+        // Commands operating on bot state need the target to be an active bot (add/login/always/delete/remove also work without AI)
+        if (bot && !bot->GetPlayerbotAI() && !botOfflineOk)
+            return "Player has no AI";
+
         std::string realParam;
         
         if (!subType.empty())

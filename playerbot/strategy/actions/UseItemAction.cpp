@@ -1496,7 +1496,7 @@ bool UseRandomQuestItemAction::Execute(Event& event)
         if (proto->StartQuest)
         {
             Quest const* qInfo = sObjectMgr.GetQuestTemplate(proto->StartQuest);
-            if (bot->CanTakeQuest(qInfo, false))
+            if (qInfo && bot->CanTakeQuest(qInfo, false))
             {
                 item = questItem;
                 break;

@@ -3238,29 +3238,74 @@ void RandomPlayerbotMgr::RandomTeleportForLevel(Player* bot, bool activeOnly)
         return;
 
     sLog.outDetail("Preparing location to random teleporting bot %s for level %u", bot->GetName(), bot->GetLevel());
+    bool const wasTeleporting = bot->IsBeingTeleported();
     RandomTeleport(bot, locsPerLevelCache[bot->GetLevel()], false, activeOnly);
     Refresh(bot);
 
-    WorldPosition botPos(bot);
+    // RandomTeleport can return without moving the bot; keep its bind then.
+    if (wasTeleporting || !bot->IsBeingTeleported())
+        return;
 
-    ObjectGuid closestInn;
-    float minDistance = -1.0f;
-    for (auto& [innGuid, innPosition] : innCacheLevel[bot->getRace()][bot->GetLevel()])
+    // TeleportTo only stores the destination; the bot moves once the teleport is acknowledged.
+    WorldPosition botPos(bot->GetTeleportDest());
+
+    // Each inn is cached under only the races and levels of its nearest RPG spot, so search
+    // every inn and keep those whose innkeeper is not hostile: the bind needs a friendly inn,
+    // not a level-matched one.
+    FactionTemplateEntry const* botFaction = bot->GetFactionTemplateEntry();
+    WorldLocation const* closestInn = nullptr;
+    float minDistance = 0.0f;
+    for (auto& [race, innsByLevel] : innCacheLevel)
     {
-        float distance = botPos.sqDistance(innPosition);
-        if (minDistance > 0 || distance >= minDistance)
-            continue;
+        for (auto& [level, inns] : innsByLevel)
+        {
+            for (auto& [innGuid, innPosition] : inns)
+            {
+                if (innPosition.mapid != botPos.getMapId())
+                    continue;
 
-        minDistance = distance;
-        closestInn = innGuid;
+                float distance = botPos.sqDistance(innPosition);
+                if (closestInn && distance >= minDistance)
+                    continue;
+
+                CreatureInfo const* innInfo = ObjectMgr::GetCreatureTemplate(innGuid.GetEntry());
+                FactionTemplateEntry const* innFaction = innInfo ? sFactionTemplateStore.LookupEntry(innInfo->Faction) : nullptr;
+                if (!innFaction || (botFaction && innFaction->IsHostileTo(*botFaction)))
+                    continue;
+
+                minDistance = distance;
+                closestInn = &innPosition;
+            }
+        }
     }
 
-    if (closestInn)
+    if (!closestInn)
     {
-        WorldPacket data(SMSG_TRAINER_BUY_SUCCEEDED, (8 + 4));
-        data << closestInn;
-        data << uint32(3286);                                   // Bind
-        bot->GetSession()->SendPacket(data);
+        sLog.outDetail("No friendly inn cached on map %u to bind bot %s", botPos.getMapId(), bot->GetName());
+        return;
+    }
+
+    // Bind the hearthstone at the closest inn, as the innkeeper's Bind spell would.
+    uint32 zoneId = 0;
+    uint32 areaId = 0;
+    sTerrainMgr.GetZoneAndAreaId(zoneId, areaId, closestInn->mapid, closestInn->coord_x, closestInn->coord_y, closestInn->coord_z);
+    bot->SetHomebindToLocation(*closestInn, areaId);
+
+    // A group leader takes its members to the same spot; bind those too.
+    if (Group* group = bot->GetGroup())
+    {
+        for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
+        {
+            Player* member = gref->getSource();
+            if (!member || member == bot || !member->GetPlayerbotAI() || !member->IsBeingTeleported())
+                continue;
+
+            WorldPosition memberDest(member->GetTeleportDest());
+            if (memberDest.getMapId() != botPos.getMapId() || memberDest.sqDistance(botPos) > 1.0f)
+                continue;
+
+            member->SetHomebindToLocation(*closestInn, areaId);
+        }
     }
 }
 

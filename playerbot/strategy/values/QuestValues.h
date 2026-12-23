@@ -209,6 +209,8 @@ namespace ai
         NeedQuestObjectiveValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "need quest objective"), Qualified() {}
         static bool CanGetItemSomewhere(const uint32 itemId, const uint32 reqCount, Player* bot);
         static bool IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 objective, int32 entry);
+        static std::vector<uint32> GetObjectiveKeys(Quest const* quest, uint32 objective);
+        static bool CanOpenObjective(Player* bot, Quest const* quest, uint32 objective);
         static bool HasIncompleteObjective(PlayerbotAI* ai);
         virtual bool Calculate() override;
     };

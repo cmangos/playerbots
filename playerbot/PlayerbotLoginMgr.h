@@ -1,4 +1,5 @@
 #include "WorldPosition.h"
+#include <future>
 
 namespace ai
 {

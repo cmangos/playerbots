@@ -2,6 +2,7 @@
 
 #include "playerbot/strategy/Action.h"
 #include "QuestAction.h"
+#include <future>
 
 namespace ai
 {

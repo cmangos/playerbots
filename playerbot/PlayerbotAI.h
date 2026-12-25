@@ -12,6 +12,7 @@
 #include <stack>
 #include <deque>
 #include <functional>
+#include <future>
 #include "strategy/IterateItemsMask.h"
 #include "RandomPlayerbotMgr.h"
 

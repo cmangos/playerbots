@@ -1398,6 +1398,8 @@ public:
     float GetValue(Action* action) override
     {
         // Only allow stealth actions
+        // Left out: "bg banner" is a cast that ends stealth, "arena tactics" resets the strategies and
+        // so drops this multiplier while the bot is still stealthed
         const std::string& actionName = action->getName();
         if ((actionName == "unstealth") ||
             (actionName == "check stealth") ||
@@ -1440,6 +1442,7 @@ public:
             (actionName == "move to objective") ||
             (actionName == "check objective") ||
             (actionName == "check flag") ||
+            (actionName == "use buff") ||
             (actionName == "attack enemy flag carrier") ||
             (actionName == "travel") ||
             (actionName == "move to suppression device") ||

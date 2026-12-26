@@ -23,16 +23,25 @@
 #include <cctype>
 #include "PlayerbotLoginMgr.h"
 
-std::vector<std::string> ConfigAccess::GetValues(const std::string& name) const
+// The names, in lower case, of the settings that are set and whose name begins with this
+static std::vector<std::string> GetNames(Config const& config, std::string const& name)
 {
-    std::vector<std::string> values;
-    auto const nameLower = boost::algorithm::to_lower_copy(name);
-    for (auto entry : m_entries)
-        if (entry.first.find(nameLower) != std::string::npos)
-            values.push_back(entry.first);
+    std::vector<std::string> names;
+    std::string const wanted = boost::algorithm::to_lower_copy(name);
 
-    return values;
-};
+    // list() gives only the setting that has exactly this name when there is one: without its last letter, all of them
+    std::istringstream lines(config.GetSettings().list(wanted.substr(0, wanted.size() - 1)));
+    for (std::string line; std::getline(lines, line);)
+    {
+        size_t const end = line.find(" = ");
+        std::string const found = boost::algorithm::to_lower_copy(line.substr(0, end));
+        if (end != std::string::npos && found.compare(0, wanted.size(), wanted) == 0 && config.IsSet(found))
+            names.push_back(found);
+    }
+
+    std::sort(names.begin(), names.end());
+    return names;
+}
 
 INSTANTIATE_SINGLETON_1(PlayerbotAIConfig);
 
@@ -104,8 +113,6 @@ bool PlayerbotAIConfig::Initialize()
         sLog.outString("AI Playerbot is Disabled in aiplayerbot.conf");
         return false;
     }
-
-    ConfigAccess* configA = reinterpret_cast<ConfigAccess*>(&config);
 
     BarGoLink::SetOutputState(config.GetBoolDefault("AiPlayerbot.ShowProgressBars", false));
     globalCoolDown = (uint32) config.GetIntDefault("AiPlayerbot.GlobalCooldown", 500);
@@ -303,7 +310,7 @@ bool PlayerbotAIConfig::Initialize()
     
     LoadListString<std::vector<std::string> >(config.GetStringDefault("AiPlayerbot.DefaultLoginCriteria", "maxbots,spareroom,offline"), defaultLoginCriteria);
 
-    std::vector<std::string> criteriaValues = configA->GetValues("AiPlayerbot.LoginCriteria");
+    std::vector<std::string> criteriaValues = GetNames(config, "AiPlayerbot.LoginCriteria");
     std::sort(criteriaValues.begin(), criteriaValues.end());
     loginCriteria.clear();
     for (auto& value : criteriaValues)
@@ -327,7 +334,7 @@ bool PlayerbotAIConfig::Initialize()
     startupRunTests.clear();
     startupRunTestsPending = false;
 
-    std::vector<std::string> runTestValues = configA->GetValues("AiPlayerbot.RunTest");
+    std::vector<std::string> runTestValues = GetNames(config, "AiPlayerbot.RunTest");
     std::sort(runTestValues.begin(), runTestValues.end(), [](const std::string& left, const std::string& right)
     {
         auto readRunTestIndex = [](const std::string& key, uint32& index) -> bool
@@ -520,7 +527,7 @@ bool PlayerbotAIConfig::Initialize()
     worldBuffs.clear();
 
     //Get all config values starting with AiPlayerbot.WorldBuff
-    std::vector<std::string> values = configA->GetValues("AiPlayerbot.WorldBuff");
+    std::vector<std::string> values = GetNames(config, "AiPlayerbot.WorldBuff");
 
     if (values.size())
     {

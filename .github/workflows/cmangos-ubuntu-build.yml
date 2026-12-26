@@ -7,10 +7,8 @@ env:
   BUILD_TYPE: Release
   REPO_DIR : ${{github.workspace}}
   BUILD_DIR: ${{github.workspace}}/bin/builddir
-  BOOST_VERSION: "1.83.0"
-  BOOST_PLATFORM_VERSION: "22.04"
-  COMPILER_CC: clang
-  COMPILER_PP: clang++
+  COMPILER_CC: clang-19
+  COMPILER_PP: clang++-19
   CORE_REPO_OWNER: ${{github.repository_owner}}
 
 jobs:
@@ -23,7 +21,7 @@ jobs:
       matrix:
         version: [classic, tbc, wotlk]
         include:
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             EXTRA_BUILD: "-DBUILD_PLAYERBOTS=ON"
 
     steps:
@@ -42,27 +40,11 @@ jobs:
           echo "CXX=${{env.COMPILER_PP}}" >> $GITHUB_ENV
           cmake -E make_directory ${{ env.BUILD_DIR }}
 
-      - name: Install Boost
-        uses: MarkusJx/install-boost@v2.4.5
-        id: install-boost
-        with:
-          # REQUIRED: Specify the required boost version
-          # A list of supported versions can be found here:
-          # https://github.com/MarkusJx/prebuilt-boost/blob/main/versions-manifest.json
-          boost_version: ${{env.BOOST_VERSION}}
-          # OPTIONAL: Specify a platform version
-          platform_version: ${{env.BOOST_PLATFORM_VERSION}}
-          # OPTIONAL: Specify a toolset
-          toolset: gcc
-          # OPTIONAL: Specify an architecture
-          arch: x86
-          # NOTE: If a boost version matching all requirements cannot be found,
-          # this build step will fail
+      - name: Install the compiler
+        run: sudo apt-get update && sudo apt-get install -y clang-19
 
       - name: Configure
-        env:
-          BOOST_ROOT: ${{ steps.install-boost.outputs.BOOST_ROOT }}
-        run: cmake -DBoost_ARCHITECTURE=-x64 -DCMAKE_INSTALL_PREFIX=/home/runner/work ${{matrix.EXTRA_BUILD}} -B ${{env.BUILD_DIR}} -S ${{env.REPO_DIR}}
+        run: cmake -DCMAKE_INSTALL_PREFIX=/home/runner/work ${{matrix.EXTRA_BUILD}} -B ${{env.BUILD_DIR}} -S ${{env.REPO_DIR}}
 
       - name: Build
         env:

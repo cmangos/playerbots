@@ -1296,8 +1296,13 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
         else if (!p->isWalkable())
             endP = p;
         else if (p->point.sqDistance(prevP->point) > 125)
-        {           
-            endP = prevP;
+        {
+            // A gap right after the first point leaves only that point. A bot standing on it would never move, and a
+            // bot already past it would walk back to it each time. Cross the gap if the far side can be walked to.
+            if (prevP == fullPath.begin() && p->point.isPathTo(WorldPosition(mover).getPathTo(p->point, mover)))
+                endP = p;
+            else
+                endP = prevP;
         }
 
 

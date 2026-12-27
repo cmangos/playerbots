@@ -175,31 +175,6 @@ target_include_directories(${LIBRARY_NAME}
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# Install config files
-if ( ${CMAKE_PROJECT_NAME} MATCHES "Classic")
-	configure_file(${CMAKE_CURRENT_SOURCE_DIR}/playerbot/aiplayerbot.conf.dist.in ${CMAKE_CURRENT_BINARY_DIR}/aiplayerbot.conf.dist)
-endif()	
-if ( ${CMAKE_PROJECT_NAME} MATCHES "TBC")
-	configure_file(${CMAKE_CURRENT_SOURCE_DIR}/playerbot/aiplayerbot.conf.dist.in.tbc ${CMAKE_CURRENT_BINARY_DIR}/aiplayerbot.conf.dist)
-endif()	
-if ( ${CMAKE_PROJECT_NAME} MATCHES "WoTLK")
-	configure_file(${CMAKE_CURRENT_SOURCE_DIR}/playerbot/aiplayerbot.conf.dist.in.wotlk ${CMAKE_CURRENT_BINARY_DIR}/aiplayerbot.conf.dist)
-endif()
-if (NOT CONF_INSTALL_DIR)
-  set(CONF_INSTALL_DIR ${CONF_DIR})
-endif()
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/aiplayerbot.conf.dist DESTINATION ${CONF_INSTALL_DIR})
-
-# The bundled AhBot replaces the core AuctionHouseBot whenever BUILD_AHBOT is
-# off, which is the default for a playerbots build. Its config template was
-# never installed, so AhBotConfig::Initialize() could not find ahbot.conf and
-# AhBot disabled itself on startup. Guarded so it cannot collide with the
-# core's own ahbot.conf.dist when the AuctionHouseBot module is selected.
-if (NOT BUILD_AHBOT)
-	configure_file(${CMAKE_CURRENT_SOURCE_DIR}/ahbot/ahbot.conf.dist.in ${CMAKE_CURRENT_BINARY_DIR}/ahbot.conf.dist)
-	install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ahbot.conf.dist DESTINATION ${CONF_INSTALL_DIR})
-endif()
-
 set_target_properties(${LIBRARY_NAME} PROPERTIES PROJECT_LABEL "PlayerBots")
 
 # Generate PCH

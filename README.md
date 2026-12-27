@@ -16,7 +16,15 @@ https://github.com/cmangos/issues/wiki/Installation-Instructions
 
 Important: to enable the playerbots you need to check it in cmake ( `BUILD_PLAYERBOTS` ✅ )
 
-After successful build get aiplayerbot.conf file from "src/modules/Bots/playerbot/aiplayerbot%expansion.conf.dist" (based on expansion you use) and put it to the same folder where mangosd.conf and realmd.conf are, and remove ".dist" from its name
+There is no file to copy. The settings are in `aiplayerbot.db`, that the server makes beside `mangosd.db` when it starts. The bots are disabled by default. To enable them:
+```
+mangosd --set AiPlayerbot.Enabled=1
+```
+- `mangosd --settings <part of a name>` lists the settings, and explains the one that has exactly this name
+- in the console of the server: `config list <part of a name>`, `config set <name> <value>`, then `rndbot reload`
+- an `aiplayerbot.conf` that is already there is imported, then renamed `aiplayerbot.conf.old`
+
+`ahbot.db` has those of the auction house bot (`AhBot.Enabled`).
 
 ## Apply DB modifications
 - Using the `InstallFullDB.sh` script:

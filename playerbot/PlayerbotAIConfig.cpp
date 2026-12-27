@@ -103,14 +103,14 @@ bool PlayerbotAIConfig::Initialize()
 
     if (!config.SetSource(_D_AIPLAYERBOT_CONFIG, "PlayerBots_"))
     {
-        sLog.outString("AI Playerbot is Disabled. Unable to open configuration file aiplayerbot.conf");
+        sLog.outError("AI Playerbot is Disabled. Its settings cannot be read: %s", config.GetError().c_str());
         return false;
     }
 
     enabled = config.GetBoolDefault("AiPlayerbot.Enabled", false);
     if (!enabled)
     {
-        sLog.outString("AI Playerbot is Disabled in aiplayerbot.conf");
+        sLog.outString("AI Playerbot is Disabled. To enable it: mangosd --set AiPlayerbot.Enabled=1");
         return false;
     }
 

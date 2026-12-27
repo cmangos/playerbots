@@ -27,14 +27,14 @@ bool AhBotConfig::Initialize()
 {
     if (!config.SetSource(SYSCONFDIR"ahbot.conf", "AHBot_"))
     {
-        sLog.outString("AhBot is Disabled. Unable to open configuration file ahbot.conf");
+        sLog.outError("AhBot is Disabled. Its settings cannot be read: %s", config.GetError().c_str());
         return false;
     }
 
     enabled = config.GetBoolDefault("AhBot.Enabled", true);
 
     if (!enabled)
-        sLog.outString("AhBot is Disabled in ahbot.conf");
+        sLog.outString("AhBot is Disabled. To enable it: mangosd --set AhBot.Enabled=1");
 
     guid = (uint64)config.GetIntDefault("AhBot.GUID", 0);
     updateInterval = config.GetIntDefault("AhBot.UpdateIntervalInSeconds", 900);

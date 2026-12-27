@@ -6,7 +6,7 @@
 ConfVersion=2020072501
 
 # Enable or disable AI Playerbot
-AiPlayerbot.Enabled = 1
+AiPlayerbot.Enabled = 0
 
 # Enable random bot system
 AiPlayerbot.RandomBotAutologin = 1
@@ -166,7 +166,7 @@ AiPlayerbot.RandomGearTabardsReplaceGuild = 0
 AiPlayerbot.RandomGearTabardsUnobtainable = 0
 
 # List of item IDs to exclude from random gear, separated by comma
-AiPlayerbot.RandomGearBlacklist = 0
+AiPlayerbot.RandomGearBlacklist = "0"
 
 # Roll need on items if slot is empty or broken, even if not appropriate for bot's spec
 # Bots without real player master ignore this config and always roll need in that case
@@ -589,7 +589,7 @@ AiPlayerbot.PremadeSpecLink.2.2.80 = -15320130223122321333312321052300500002
 AiPlayerbot.PremadeSpecGlyp.2.2.80 = Turn Evil|10326,Exorcism|879,Seal of Command|20375,Seal of Righteousness|20154,Seal of Light|20165,Seal of Wisdom|20166,Blessing of Kings|20217,Blessing of Might|19740,Blessing of Wisdom|19742,Cleansing|4987,Flash of Light|19750,Holy Light|635,Holy Shock|20473,Divinity|63646,Avenging Wrath|31884,Holy Wrath|2812,Lay on Hands|633,Sense Undead|5502,the Wise|31801,Hammer of Justice|853,Salvation|1038,Spiritual Attunement|31786,Consecration|26573,Crusader Strike|35395,Divine Storm|53385,Hammer of Wrath|24275,Righteous Defense|31789,Shield of Righteousness|53600,Avenger's Shield|31935,Seal of Vengeance|31801,Divine Plea|54428,Hammer of the Righteous
 
 AiPlayerbot.PremadeSpecName.2.3 = Holy Pvp 
-AiPlayerbot.PremadeSpecLink.2.3.80 = 503521503000131501034142215032013122
+AiPlayerbot.PremadeSpecLink.2.3.80 = "503521503000131501034142215032013122"
 AiPlayerbot.PremadeSpecGlyp.2.3.80 = Seal of Command|20375,Seal of Righteousness|20154,Seal of Vengeance|31801,Exorcism|879,Turn Evil|10326,Hammer of Wrath|24275,Divine Storm|53385,Crusader Strike|35395,Avenger's Shield|31935,Holy Wrath|2812,Righteous Defense|31789,Shield of Righteousness|53600,Salvation|1038,Spiritual Attunement|31786,Cleansing|4987,Blessing of Might|19740,Blessing of Wisdom|19742,Blessing of Kings|20217,Sense Undead|5502,the Wise|31801,Hammer of Justice|853,Flash of Light|19750,Holy Shock|20473,Holy Light|635,Seal of Light|20165,Seal of Wisdom|20166,Beacon of Light|53563,Lay on Hands|633,Divinity|63646,Hammer of the Righteous
 
 AiPlayerbot.PremadeSpecName.2.4 = Ret Pve 
@@ -607,7 +607,7 @@ AiPlayerbot.PremadeSpecGlyp.2.6.80 = Seal of Command|20375,Seal of Righteousness
 
 # Hunter
 AiPlayerbot.PremadeSpecName.3.1 = BM Pvp 
-AiPlayerbot.PremadeSpecLink.3.1.80 = 05203001505212233100531351005305131
+AiPlayerbot.PremadeSpecLink.3.1.80 = "05203001505212233100531351005305131"
 AiPlayerbot.PremadeSpecGlyp.3.1.80 = Aspect of the Viper,Chimera Shot|53209,Explosive Shot|53301,Explosive Trap,Freezing Trap,Frost Trap,Hunter's Mark,Immolation Trap,Multi-Shot,Raptor Strike,Scatter Shot|19503,Snake Trap,Trueshot Aura|19506,Volley,Wyvern Sting|19386,Arcane Shot,Serpent Sting,Kill Shot,Steady Shot,Bestial Wrath|19574,Aimed Shot,the Pack,Feign Death,Mend Pet,Possessed Strength,Revive Pet,Scare Beast,Mending,Disengage,Deterrence,the Hawk
 
 AiPlayerbot.PremadeSpecName.3.2 = MM Pvp 
@@ -619,7 +619,7 @@ AiPlayerbot.PremadeSpecLink.3.3.80 = -005305101-3300132510233330532135001031
 AiPlayerbot.PremadeSpecGlyp.3.3.80 = Aspect of the Viper,the Beast,Bestial Wrath|19574,Chimera Shot|53209,Freezing Trap,Frost Trap,Immolation Trap,Raptor Strike,Scatter Shot|19503,Snake Trap,Trueshot Aura|19506,Volley,Wyvern Sting|19386,Arcane Shot,Aimed Shot,Multi-Shot,Rapid Fire,Hunter's Mark,Steady Shot,Serpent Sting,Explosive Shot|53301,Explosive Trap,Kill Shot,the Pack,Feign Death,Mend Pet,Possessed Strength,Revive Pet,Scare Beast,Disengage,Deterrence,Mending,the Hawk
 
 AiPlayerbot.PremadeSpecName.3.4 = BM Pve 
-AiPlayerbot.PremadeSpecLink.3.4.80 = 51200201505112253100531351015305021
+AiPlayerbot.PremadeSpecLink.3.4.80 = "51200201505112253100531351015305021"
 AiPlayerbot.PremadeSpecGlyp.3.4.80 = Aspect of the Viper,Chimera Shot|53209,Explosive Shot|53301,Explosive Trap,Freezing Trap,Frost Trap,Hunter's Mark,Immolation Trap,Multi-Shot,Raptor Strike,Scatter Shot|19503,Snake Trap,Trueshot Aura|19506,Volley,Wyvern Sting|19386,Arcane Shot,Serpent Sting,Kill Shot,Steady Shot,Bestial Wrath|19574,Aimed Shot,the Pack,Feign Death,Mend Pet,Possessed Strength,Revive Pet,Scare Beast,Mending,the Hawk,Disengage,Deterrence
 
 AiPlayerbot.PremadeSpecName.3.5 = MM Pve
@@ -667,11 +667,11 @@ AiPlayerbot.PremadeSpecLink.5.2.80 = 502320013--005023251023112123152311351
 AiPlayerbot.PremadeSpecGlyp.5.2.80 = Circle of Healing|34861,Dispersion|47585,Fade|586,Fear Ward|6346,Flash Heal|2061,Guardian Spirit|47788,Holy Nova|15237,Hymn of Hope|64901,Inner Fire|588,Lightwell|724,Mass Dispel|32375,Mind Control|605,Mind Flay|15407,Mind Sear|48045,Pain Suppression|33206,Penance|47540,Power Word: Shield|17,Prayer of Healing|596,Psychic Scream|8122,Renew|139,Scourge Imprisonment|9484,Shadow|15473,Shadow Word: Death|32379,Shadow Word: Pain|589,Smite|585,Spirit of Redemption|20711,Fading|586,Fortitude|1243,Levitate|1706,Shackle Undead|9484,Shadow Protection|976,Shadowfiend|34433,Dispel Magic
 
 AiPlayerbot.PremadeSpecName.5.3 = Disc PvE
-AiPlayerbot.PremadeSpecLink.5.3.80 = 050320313030051233132323125100550103
+AiPlayerbot.PremadeSpecLink.5.3.80 = "050320313030051233132323125100550103"
 AiPlayerbot.PremadeSpecGlyp.5.3.80 = Circle of Healing|34861,Dispersion|47585,Fade|586,Fear Ward|6346,Flash Heal|2061,Guardian Spirit|47788,Holy Nova|15237,Hymn of Hope|64901,Inner Fire|588,Lightwell|724,Mass Dispel|32375,Mind Control|605,Mind Flay|15407,Mind Sear|48045,Pain Suppression|33206,Penance|47540,Power Word: Shield|17,Prayer of Healing|596,Psychic Scream|8122,Renew|139,Scourge Imprisonment|9484,Shadow|15473,Shadow Word: Death|32379,Shadow Word: Pain|589,Smite|585,Spirit of Redemption|20711,Fading|586,Fortitude|1243,Levitate|1706,Shackle Undead|9484,Shadow Protection|976,Shadowfiend|34433,Dispel Magic
 
 AiPlayerbot.PremadeSpecName.5.4 = Disc PvE renew build
-AiPlayerbot.PremadeSpecLink.5.4.80 = 050320313030051233132323125103530003
+AiPlayerbot.PremadeSpecLink.5.4.80 = "050320313030051233132323125103530003"
 AiPlayerbot.PremadeSpecGlyp.5.4.80 = Circle of Healing|34861,Dispersion|47585,Fade|586,Fear Ward|6346,Flash Heal|2061,Guardian Spirit|47788,Holy Nova|15237,Hymn of Hope|64901,Inner Fire|588,Lightwell|724,Mass Dispel|32375,Mind Control|605,Mind Flay|15407,Mind Sear|48045,Pain Suppression|33206,Penance|47540,Power Word: Shield|17,Prayer of Healing|596,Psychic Scream|8122,Renew|139,Scourge Imprisonment|9484,Shadow|15473,Shadow Word: Death|32379,Shadow Word: Pain|589,Smite|585,Spirit of Redemption|20711,Fading|586,Fortitude|1243,Levitate|1706,Shackle Undead|9484,Shadow Protection|976,Shadowfiend|34433,Dispel Magic
 
 AiPlayerbot.PremadeSpecName.5.5 = Holy PvE 
@@ -679,13 +679,13 @@ AiPlayerbot.PremadeSpecLink.5.5.80 = 05032031-235050032302152530000331351
 AiPlayerbot.PremadeSpecGlyp.5.5.80 = Power Word: Shield|17,Circle of Healing|34861,Prayer of Healing|596,Flash Heal|2061,Guardian Spirit|47788,Renew|139,Spirit of Redemption|20711,Inner Fire|588,Hymn of Hope|64901,Mass Dispel|32375,Fear Ward|6346,Holy Nova|15237,Psychic Scream|8122,Fade|586,Shadowfiend|34433,Levitate|1706,Fortitude|1243,Shadow Protection|976,Lightwell|724,Penance|47540,Pain Suppression|33206,Dispersion|47585,Mind Flay|15407,Mind Sear|48045,Shadow|15473,Shadow Word: Death|32379,Shadow Word: Pain|589,Smite|585,Mind Control|605,Scourge Imprisonment|9484,Shackle Undead|9484,Dispel Magic
 
 AiPlayerbot.PremadeSpecName.5.6 = Holy PvP 
-AiPlayerbot.PremadeSpecLink.5.6.80 = 500320313030251233102323115120350123
+AiPlayerbot.PremadeSpecLink.5.6.80 = "500320313030251233102323115120350123"
 AiPlayerbot.PremadeSpecGlyp.5.6.80 = Power Word: Shield|17,Circle of Healing|34861,Prayer of Healing|596,Flash Heal|2061,Guardian Spirit|47788,Renew|139,Spirit of Redemption|20711,Inner Fire|588,Hymn of Hope|64901,Mass Dispel|32375,Fear Ward|6346,Holy Nova|15237,Psychic Scream|8122,Fade|586,Shadowfiend|34433,Levitate|1706,Fortitude|1243,Shadow Protection|976,Lightwell|724,Penance|47540,Pain Suppression|33206,Dispersion|47585,Mind Flay|15407,Mind Sear|48045,Shadow|15473,Shadow Word: Death|32379,Shadow Word: Pain|589,Smite|585,Mind Control|605,Scourge Imprisonment|9484,Shackle Undead|9484,Dispel Magic
 
 
 # Death Knight
 AiPlayerbot.PremadeSpecName.6.1 = Blood Pvp 
-AiPlayerbot.PremadeSpecLink.6.1.80 = 20450215333033132002231313513232
+AiPlayerbot.PremadeSpecLink.6.1.80 = "20450215333033132002231313513232"
 AiPlayerbot.PremadeSpecGlyp.6.1.80 = Anti-Magic Shell,Chains of Ice,Howling Blast|49184,Hungering Cold|49203,Scourge Strike|55090,Unholy Blight|49194,Unbreakable Armor|51271,Frost Strike,Icy Touch,Obliterate,Plague Strike,Blood Strike,Death Grip,the Ghoul,Strangulate,Death and Decay,Pestilence,Raise Dead,Death's Embrace,Horn of Winter,Rune Strike,Bone Shield,Dancing Rune Weapon|49028,Dark Command,Disease,Vampiric Blood|55233,Death Strike,Heart Strike,Icebound Fortitude|49206,Blood Tap,Rune Tap,Dark Death,Corpse Explosion
 
 AiPlayerbot.PremadeSpecName.6.2 = Unholy Pvp 
@@ -727,7 +727,7 @@ AiPlayerbot.PremadeSpecLink.7.4.80 = 053030052-30205033005021333031131131051
 AiPlayerbot.PremadeSpecGlyp.7.4.80 = Chain Heal,Chain Lightning,Earth Shield,Earthliving Weapon,Elemental Mastery|16166,Feral Spirit|51533,Fire Elemental Totem|2894,Fire Nova,Flame Shock,Flametongue Weapon,Frost Shock,Ghost Wolf,Healing Stream Totem,Healing Wave,Hex|51514,Lava,Lava Lash|60103,Lesser Healing Wave,Lightning Bolt,Lightning Shield,Mana Tide Totem|16190,Riptide|61295,Stoneclaw Totem,Stormstrike,Thunder,Thunderstorm|51490,Totem of Wrath|30706,Water Mastery,Windfury Weapon,Astral Recall,Renewed Life,Water Breathing,Water Shield,Water Walking,Shocking
 
 AiPlayerbot.PremadeSpecName.7.5 = Ele Pve
-AiPlayerbot.PremadeSpecLink.7.5.80 = 3530001523213351322301351005050031
+AiPlayerbot.PremadeSpecLink.7.5.80 = "3530001523213351322301351005050031"
 AiPlayerbot.PremadeSpecGlyp.7.5.80 = Water Walking,Water Breathing,Renewed Life,Astral Recall,Ghost Wolf,Water Shield,Healing Wave,Lesser Healing Wave,Earthliving Weapon,Healing Stream Totem,Mana Tide Totem|16190,Stoneclaw Totem,Frost Shock,Lava Lash|60103,Stormstrike,Chain Heal,Riptide|61295,Fire Nova,Lightning Shield,Thunder,Thunderstorm|51490,Fire Elemental Totem|2894,Totem of Wrath|30706,Elemental Mastery|16166,Chain Lightning,Flame Shock,Lava,Lightning Bolt,Flametongue Weapon,Windfury Weapon,Shocking
 
 AiPlayerbot.PremadeSpecName.7.6 = Resto Pve
@@ -763,11 +763,11 @@ AiPlayerbot.PremadeSpecGlyp.8.6.80 = Frost Ward,Fire Ward,Arcane Explosion,Arcan
 
 # Warlock
 AiPlayerbot.PremadeSpecName.9.1 = Affli CoE Pvp 
-AiPlayerbot.PremadeSpecLink.9.1.80 = 03500022312233110535023011510032203011302
+AiPlayerbot.PremadeSpecLink.9.1.80 = "03500022312233110535023011510032203011302"
 AiPlayerbot.PremadeSpecGlyp.9.1.80 = Life Tap,Felguard,Quick Decay,Haunt|51514,Curse of Agony,Corruption,Shadow Bolt,Unstable Affliction,Demonic Circle,Fear,Death Coil,Conflagrate,Howl of Terror,Siphon Life,Curse of Exhaustion,Drain Soul,Unending Breath,Souls,Health Funnel,Healthstone,Felhunter,Imp,Succubus,Voidwalker,Enslave Demon,Kilrogg,Soulstone,Shadowflame,Soul Link,Chaos Bolt,Immolate,Incinerate,Metamorphosis,Searing Pain,Shadowburn
 
 AiPlayerbot.PremadeSpecName.9.2 = Affli CoA Pvp
-AiPlayerbot.PremadeSpecLink.9.2.80 = 23500022312231110535023011510032203011302
+AiPlayerbot.PremadeSpecLink.9.2.80 = "23500022312231110535023011510032203011302"
 AiPlayerbot.PremadeSpecGlyp.9.2.80 = Life Tap,Felguard,Quick Decay,Haunt|51514,Curse of Agony,Corruption,Shadow Bolt,Unstable Affliction,Demonic Circle,Fear,Death Coil,Conflagrate,Howl of Terror,Siphon Life,Curse of Exhaustion,Drain Soul,Unending Breath,Souls,Health Funnel,Healthstone,Felhunter,Imp,Succubus,Voidwalker,Enslave Demon,Kilrogg,Soulstone,Shadowflame,Soul Link,Chaos Bolt,Immolate,Incinerate,Metamorphosis,Searing Pain,Shadowburn
 
 AiPlayerbot.PremadeSpecName.9.3 = Destro Pvp

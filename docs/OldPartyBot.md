@@ -34,7 +34,7 @@ All of these are now covered by the switch described below and by new native com
 
 ## 2. Configuration reference
 
-All settings live in `aiplayerbot.conf` (template: `aiplayerbot.conf.dist.in`). A restart is required after changing `PartyBotOnly`. `.rndbot reload` re-reads the file at runtime, but bots that are already online keep the agenda they were created with.
+All settings live in `aiplayerbot.db` (`mangosd --settings <name>`, `mangosd --set <name>=<value>`). A restart is required after changing `PartyBotOnly`. `.rndbot reload` reads them again at runtime, but bots that are already online keep the agenda they were created with.
 
 | Key | Default | Meaning |
 |---|---|---|

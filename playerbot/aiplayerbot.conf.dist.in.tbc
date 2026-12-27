@@ -6,7 +6,7 @@
 ConfVersion=2020072501
 
 # Enable or disable AI Playerbot
-AiPlayerbot.Enabled = 1
+AiPlayerbot.Enabled = 0
 
 # Enable random bot system
 AiPlayerbot.RandomBotAutologin = 1
@@ -163,7 +163,7 @@ AiPlayerbot.RandomGearTabardsReplaceGuild = 0
 AiPlayerbot.RandomGearTabardsUnobtainable = 0
 
 # List of item IDs to exclude from random gear, separated by comma
-AiPlayerbot.RandomGearBlacklist = 0
+AiPlayerbot.RandomGearBlacklist = "0"
 
 # Roll need on items if slot is empty or broken, even if not appropriate for bot's spec
 # Bots without real player master ignore this config and always roll need in that case

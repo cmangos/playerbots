@@ -114,7 +114,8 @@ bool ChooseTravelTargetAction::isUseful()
     if (!AI_VALUE(bool, "can move around"))
         return false;
 
-    if (AI_VALUE(bool, "travel target active"))
+    //Ask the target itself: "travel target active" is cached and can still say no after a new target was set.
+    if (AI_VALUE(TravelTarget*, "travel target")->IsActive())
         return false;
 
     return true;
@@ -764,7 +765,8 @@ bool RequestTravelTargetAction::isUseful() {
     if (AI_VALUE(TravelTarget*, "travel target")->GetStatus() == TravelStatus::TRAVEL_STATUS_PREPARE)
         return false;
 
-    if (AI_VALUE(bool, "travel target active"))
+    //Ask the target itself: "travel target active" is cached and can still say no after a new target was set.
+    if (AI_VALUE(TravelTarget*, "travel target")->IsActive())
         return false;
 
     if (AI_VALUE2(bool, "no active travel destinations", (getQualifier().empty() ? "quest" : getQualifier())))

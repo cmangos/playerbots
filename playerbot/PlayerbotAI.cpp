@@ -650,6 +650,11 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
     // Only update the internal ai when no reaction is running and the internal ai can be updated
     bool reactionRunning = UpdateAIReaction(elapsed, doMinimalReaction, bot->IsTaxiFlying());
 
+    if (reactionRunning)
+        ResetFollowDelay();
+    else
+        UpdateFollowDelay();
+
     if (Group const* group = bot->GetGroup();
         group && !reactionRunning && !inCombat && !isWaiting && TryMountWithGroupMaster(*group))
         return;
@@ -700,6 +705,116 @@ bool PlayerbotAI::TryMountWithGroupMaster(Group const& group)
         return false;
 
     return DoSpecificAction("check mount state", Event("group master mount cast"), true);
+}
+
+static constexpr uint32 FOLLOW_DELAY_MS = 500;
+
+void PlayerbotAI::SetFollowDelayBlock(bool block)
+{
+    if (block == bot->hasUnitState(UNIT_STAT_NO_FOLLOW_MOVEMENT))
+        return;
+
+    if (block)
+        bot->addUnitState(UNIT_STAT_NO_FOLLOW_MOVEMENT);
+    else
+        bot->clearUnitState(UNIT_STAT_NO_FOLLOW_MOVEMENT);
+}
+
+void PlayerbotAI::DisarmFollowDelay()
+{
+    followDelayArmed = false;
+    followDelayUntil = 0;
+    SetFollowDelayBlock(false);
+}
+
+void PlayerbotAI::ResetFollowDelay()
+{
+    DisarmFollowDelay();
+    followDelayTarget = ObjectGuid();
+    followDelayBotWasMoving = bot->IsMoving();
+}
+
+bool PlayerbotAI::CanDelayFollow(Unit* followTarget)
+{
+    if (!followTarget || followTarget == bot || !IsSafe(followTarget) ||
+        followTarget->IsFlying() != bot->IsFlying() || followTarget->IsTaxiFlying() ||
+        followTarget->GetTransport())
+        return false;
+
+    return true;
+}
+
+void PlayerbotAI::UpdateFollowDelay()
+{
+    if (!sPlayerbotAIConfig.followDelayEnabled)
+    {
+        if (followDelayArmed || followDelayUntil || bot->hasUnitState(UNIT_STAT_NO_FOLLOW_MOVEMENT))
+            ResetFollowDelay();
+        return;
+    }
+
+    bool wasMoving = followDelayBotWasMoving;
+    followDelayBotWasMoving = bot->IsMoving();
+
+    if (!master || !bot->IsAlive() || bot->IsInCombat() || IsStateActive(BotState::BOT_STATE_COMBAT) ||
+        bot->InBattleGround() || currentState == BotState::BOT_STATE_REACTION || !HasStrategy("follow", currentState) ||
+        bot->GetTransport() || IsInVehicle() || bot->IsBeingTeleported()
+#ifndef MANGOSBOT_ZERO
+        || bot->IsFlying() || bot->IsFreeFlying()
+#endif
+        )
+    {
+        ResetFollowDelay();
+        return;
+    }
+
+    AiObjectContext* context = aiObjectContext;
+    Unit* followTarget = GetUnit(AI_VALUE(ObjectGuid, "follow target"));
+    if (!CanDelayFollow(followTarget))
+    {
+        ResetFollowDelay();
+        return;
+    }
+
+    if (followTarget->GetObjectGuid() != followDelayTarget)
+    {
+        DisarmFollowDelay();
+        followDelayTarget = followTarget->GetObjectGuid();
+        followDelayBotWasMoving = bot->IsMoving();
+        wasMoving = followDelayBotWasMoving;
+    }
+
+    uint32 now = WorldTimer::getMSTime();
+    if (!followTarget->IsMoving())
+    {
+        DisarmFollowDelay();
+        return;
+    }
+
+    if (!followDelayArmed)
+    {
+        followDelayArmed = true;
+        if (wasMoving)
+            return;
+
+        followDelayUntil = now + FOLLOW_DELAY_MS;
+        SetFollowDelayBlock(true);
+        if (!bot->IsStopped() && bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == FOLLOW_MOTION_TYPE)
+            bot->InterruptMoving(true);
+        return;
+    }
+
+    if (!followDelayUntil)
+        return;
+
+    if (int32(followDelayUntil - now) > 0)
+    {
+        SetFollowDelayBlock(true);
+        return;
+    }
+
+    followDelayUntil = 0;
+    SetFollowDelayBlock(false);
 }
 
 bool PlayerbotAI::UpdateAIReaction(uint32 elapsed, bool minimal, bool isStunned)
@@ -1175,6 +1290,7 @@ void PlayerbotAI::OnDeath()
     if (!IsStateActive(BotState::BOT_STATE_DEAD) && !sServerFacade.IsAlive(bot))
     {
         StopMoving();
+        ResetFollowDelay();
 
         Player* master = GetMaster();
         AiObjectContext* context = aiObjectContext;
@@ -1265,6 +1381,8 @@ void PlayerbotAI::OnResurrected()
         {
             StopMoving();
         }
+
+        ResetFollowDelay();
 
         ChangeEngine(BotState::BOT_STATE_NON_COMBAT);
     }
@@ -1827,6 +1945,8 @@ void PlayerbotAI::HandleTeleportAck()
 void PlayerbotAI::Reset(bool full)
 {
     AiObjectContext* context = aiObjectContext;
+
+    ResetFollowDelay();
 
     if (bot->IsTaxiFlying())
         return;

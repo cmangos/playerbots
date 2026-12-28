@@ -815,6 +815,11 @@ private:
     void UpdateFaceTarget(uint32 elapsed, bool minimal);
     bool TryMountWithGroupMaster(Group const& group);
     bool CountProgressKill(ObjectGuid guid);
+    void UpdateFollowDelay();
+    void ResetFollowDelay();
+    void DisarmFollowDelay();
+    void SetFollowDelayBlock(bool block);
+    bool CanDelayFollow(Unit* followTarget);
 
 protected:
 	Player* bot;
@@ -858,6 +863,10 @@ protected:
     bool inCombat = false;
     bool isMoving = false;
     bool isWaiting = false;
+    bool followDelayArmed = false;
+    bool followDelayBotWasMoving = false;
+    uint32 followDelayUntil = 0;
+    ObjectGuid followDelayTarget;
     BotCheatMask cheatMask = BotCheatMask::none;
     WorldPosition jumpDestination;
     uint32 jumpTime;

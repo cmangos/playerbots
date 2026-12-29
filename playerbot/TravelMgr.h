@@ -451,7 +451,7 @@ namespace ai
 	class TravelMgr
 	{
 	public:
-		TravelMgr() {};
+		TravelMgr();
         ~TravelMgr() { Clear(); };
 		void LoadQuestTravelTable();
 

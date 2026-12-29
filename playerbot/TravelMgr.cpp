@@ -1083,6 +1083,13 @@ TravelState TravelTarget::GetTravelState() {
     return TravelState::TRAVEL_STATE_IDLE;
 }
 
+TravelMgr::TravelMgr()
+{
+    // Clear() walks the player list in the destructor. Singletons are destroyed in reverse order of
+    // creation, so the list's owner has to exist first or the walk throws "Dead Reference" at exit.
+    (void)sObjectAccessor;
+}
+
 void TravelMgr::Clear()
 {
     // Only called when the program ends: the players are gone, and so may be sObjectAccessor

@@ -140,18 +140,19 @@ bool OpenLootAction::DoLoot(LootObject& lootObject)
         }
     }
 
-    uint32 spellId = GetOpeningSpell(lootObject);
-    if (!spellId)
-        return false;
-
     if (!lootObject.IsLootPossible(bot)) //Clear loot if bot can't loot it.
         return true;
 
-    //Keys need to use the key 
-    if (spellId == sPlayerbotAIConfig.openGoSpell && go && lootObject.reqItem && bot->HasItemCount(lootObject.reqItem,1,false))
+    // Use the owned key's item spell before looking for unrelated opening
+    // spells. Native spell validation still checks the key and target.
+    if (go && lootObject.reqItem && bot->HasItemCount(lootObject.reqItem,1,false))
     {
         return ai->DoSpecificAction("use", Event("do loot", chat->formatQItem(lootObject.reqItem) + " " + chat->formatGameobject(go)));
     }
+
+    uint32 spellId = GetOpeningSpell(lootObject);
+    if (!spellId)
+        return false;
 
     return ai->CastSpell(spellId, bot);
 }

@@ -6,6 +6,7 @@
 #include "UseItemAction.h"
 #include "playerbot/strategy/values/LastMovementValue.h"
 #include "SayAction.h"
+#include "playerbot/LootObjectStack.h"
 
 namespace ai
 {
@@ -277,7 +278,20 @@ namespace ai
 
         virtual bool Execute(Event& event) override {
             rpg->BeforeExecute();
-            bool doAction = ai->DoSpecificAction(ActionName(), ActionEvent(event), true);
+            bool doAction;
+            GuidPosition target = rpg->guidP();
+            GameObject* go = target.IsGameObject() ? target.GetGameObject(bot->GetInstanceId()) : nullptr;
+            if (go && go->GetGOInfo()->GetLockId() &&
+                AI_VALUE2(bool, "need for quest", std::to_string(-int32(go->GetEntry()))))
+            {
+                LootObject loot(bot, target);
+                if (!loot.IsLootPossible(bot))
+                    return false;
+                SET_AI_VALUE(LootObject, "loot target", loot);
+                doAction = ai->DoSpecificAction("open loot", ActionEvent(event), true);
+            }
+            else
+                doAction = ai->DoSpecificAction(ActionName(), ActionEvent(event), true);
             rpg->AfterExecute(true);
             DoDelay();
             return doAction;

@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "playerbot/LockAlternative.h"
 #include "UseItemAction.h"
 
 #include "playerbot/PlayerbotAIConfig.h"
@@ -188,6 +189,11 @@ bool IsTargetValidForItemUse(uint32 itemID, Unit* target)
 
 bool RequiresItemToUse(const ItemPrototype* itemProto, PlayerbotAI* ai, Player* bot)
 {
+    // Native open-lock validation needs the actual key as its cast item,
+    // even when consumable item cheats are enabled for a bot.
+    if (itemProto->Class == ITEM_CLASS_KEY)
+        return true;
+
     // If no item cheat
     if (!ai->HasCheat(BotCheatMask::item))
         return true;
@@ -820,6 +826,18 @@ bool UseAction::UseGameObject(Player* requester, Event& event, GameObject* gameO
         std::ostringstream out; out << "I'm too far away from " << chat->formatGameobject(gameObject);
         ai->TellPlayerNoFacing(requester, out.str(), PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, false);
         return false;
+    }
+
+    // Generic RPG use must not bypass a keyed quest lock just because its
+    // template relies on client-side interaction flags rather than LOCKED.
+    LockEntry const* lock = sLockStore.LookupEntry(gameObject->GetGOInfo()->GetLockId());
+    if (gameObject->GetGoType() == GAMEOBJECT_TYPE_GOOBER && lock && HasItemKeyAlternative(*lock, LOCK_KEY_ITEM))
+    {
+        LootObject loot(bot, guid);
+        if (!loot.IsLootPossible(bot))
+            return false;
+        SET_AI_VALUE(LootObject, "loot target", loot);
+        return ai->DoSpecificAction("open loot", event, true);
     }
 
     if (gameObject->GetGoType() == GAMEOBJECT_TYPE_CHEST)

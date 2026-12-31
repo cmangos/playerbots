@@ -45,6 +45,15 @@ bool InvalidTargetValue::Calculate()
         {
             return false;
         }
+
+        // A totem has no victim, threat list or target, so it never counts as valid above. Tanks stay on the mobs.
+        if (qualifier == "current target" && target->IsCreature() && target->IsAlive() && static_cast<Creature*>(target)->IsTotem() && !ai->IsTank(bot))
+        {
+            const Unit* owner = target->GetOwner();
+            attackers = AI_VALUE(std::list<ObjectGuid>, "attackers");
+            if (owner && owner->IsCreature() && std::find(attackers.begin(), attackers.end(), target->GetObjectGuid()) != attackers.end())
+                return !PossibleAttackTargetsValue::IsPossibleTarget(target, bot, sPlayerbotAIConfig.sightDistance, false);
+        }
     }
 
     return !validTarget;

@@ -223,6 +223,7 @@ public:
 	bool RandombotsWalkingRPG;
 	bool RandombotsWalkingRPGInDoors;
     bool boostFollow;
+    bool followDelayEnabled;
     bool turnInRpg;
     bool globalSoundEffects;
     bool shareTargets;

@@ -903,6 +903,7 @@ AiPlayerbot.ShootDistance = 26.0
 #AiPlayerbot.MeleeDistance = 1.5
 #AiPlayerbot.FollowDistance = 1.5
 #AiPlayerbot.RaidFollowDistance = 5.0
+#AiPlayerbot.FollowDelayEnabled = 0
 #AiPlayerbot.WhisperDistance = 6000.0
 #AiPlayerbot.ContactDistance = 0.5
 #AiPlayerbot.AoeRadius = 10

@@ -1888,6 +1888,25 @@ Unit* MovementAction::GetMover(Player* bot)
     return bot;
 }
 
+// An area trigger's travel node lies 4 yards below the trigger's centre, which can be under the floor the portal stands on.
+static void PutPortalOnFloor(Player* bot, WorldPosition& node)
+{
+    float const maxFloorDist = 2.5f;
+    float const centreDist = 4.0f;
+    float z = node.getZ();
+    bot->UpdateAllowedPositionZ(node.getX(), node.getY(), z);
+    if (fabs(z - node.getZ()) > maxFloorDist)
+    {
+        // The height search starts 2 yards up, so this one looks down from just above the centre.
+        z = node.getZ() + maxFloorDist;
+        bot->UpdateAllowedPositionZ(node.getX(), node.getY(), z);
+        if (z < node.getZ() - maxFloorDist || z > node.getZ() + centreDist)
+            return;
+    }
+
+    node.setZ(z);
+}
+
 bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react, bool noPath, bool ignoreEnemyTargets)
 {
     if (IsRiding(ai))
@@ -2006,6 +2025,9 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
     bool endUnderwater = endPos.getMapId() == bot->GetMapId() && endPos.isUnderWater();
     for (auto& p : movePath.getPath())
     {
+        if (p.type == PathNodeType::NODE_AREA_TRIGGER && p.point.getMapId() == bot->GetMapId())
+            PutPortalOnFloor(bot, p.point);
+
         if (p.point.getMapId() == bot->GetMapId() && p.point.isUnderWater() && !endUnderwater)
         {
             p.point.setAtWaterSurface();

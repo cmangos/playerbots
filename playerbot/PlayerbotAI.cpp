@@ -9239,7 +9239,10 @@ void PlayerbotAI::StopMoving()
     {
         float groundZ = pos.z;
         bot->UpdateAllowedPositionZ(pos.x, pos.y, pos.z);
-        if (fabs(pos.z - groundZ) > 0.1f)
+        // Ground that far down is most likely under a floor without collision data. A bot above a real drop keeps its height until it moves.
+        if (groundZ - pos.z > 3.0f)
+            pos.z = groundZ;
+        else if (fabs(pos.z - groundZ) > 0.1f)
             bot->Relocate(pos.x, pos.y, pos.z, pos.o);
     }
 
